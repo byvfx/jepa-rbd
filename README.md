@@ -8,7 +8,7 @@ everything.
 Training data comes from [RODEO](https://github.com/byvfx/rodeo) (seeded rollouts of stacks, piles, walls and Voronoi
 fracture) and from Houdini Bullet exports through RODEO's bridge. RODEO is a dependency: this repo does not copy its code.
 
-> **Status: Phase 0 of 3, nothing trained yet.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
+> **Status: Phase 0 of 3 (data pipeline), nothing trained yet.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Setup
 
@@ -20,6 +20,20 @@ bash tools/wsl/py.sh -m pytest       # smoke test: both packages import
 ```
 
 Set `RODEO_REPO` if RODEO lives somewhere other than `../rodeo`.
+
+## Data (Phase 0)
+
+```bash
+bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4            # configs/phase0_data.yaml
+bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --limit 4  # a few per split, to time it
+```
+
+This makes `data/phase0_v1/` (gitignored): one `.npz` per trajectory in `train/`, `val/`, `test/` (seeded RODEO worlds
+with random kicks) and `houdini/<scene>/` (the Phase 4 Houdini scenes' RODEO and Bullet runs, an out-of-distribution
+test set), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metrics.json`. Resumable. The format is
+described in [`jepa_rbd/data/format.py`](jepa_rbd/data/format.py); `jepa_rbd.data.format.load(path)` reads a file.
+The Houdini runs are read from RODEO's `results/`, which is not in RODEO's git: they exist only on the machine that
+made them.
 
 ## Layout
 
