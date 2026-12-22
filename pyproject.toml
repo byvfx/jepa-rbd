@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jepa-rbd"
+version = "0.0.1"
+description = "Action-conditioned JEPA world model for rigid-body dynamics and fracture, trained on RODEO and Houdini sims"
+requires-python = ">=3.12"
+# Runtime deps come from RODEO's env (torch, warp-lang, numpy, scipy, trimesh, PyYAML), plus RODEO itself
+# installed editable from its checkout (tools/wsl/setup_env.sh). Neither is on PyPI.
+dependencies = []
+
+[project.optional-dependencies]
+viz = ["pyvista", "imageio-ffmpeg"]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["jepa_rbd*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
