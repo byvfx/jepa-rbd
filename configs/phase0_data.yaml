@@ -2,7 +2,8 @@
 #   tools/wsl/py.sh experiments/phase0_generate.py --config configs/phase0_data.yaml --jobs 4
 # Resumable: a trajectory on disk is not made again. --limit N makes at most N per split (a timing run).
 name: phase0_data
-dataset: data/phase0_v1            # trajectories (gitignored); the summary goes to results/<date>_<name>/
+# v2 (2026-12-22): more glued and breaking worlds than v1, see EXPERIMENTS.md
+dataset: data/phase0_v2            # trajectories (gitignored); the summary goes to results/<date>_<name>/
 
 # RODEO worlds (jepa_rbd.data.rollouts.RolloutConfig); splits are half-open seed ranges that must not overlap
 rollout:
@@ -13,7 +14,9 @@ rollout:
   stack_max: 12
   pile_max: 30
   pile_layers_max: 3
-  constraint_fraction: 0.3         # glued slabs 3 : 1 spring rigs
+  constraint_fraction: 0.4         # glued slabs 3 : 1 spring rigs (0.3 in v1)
+  glue_strength: [3162.3, 100000.0]  # strength_per_area [N/m²], RODEO's own range (glue sweep 2026-12-22)
+  glue_unbreakable: 0.25           # RODEO's own share is 0.5
   kicks: [0, 3]
   kick_speed: [0.3, 3.0]
   kick_spin: 0.5

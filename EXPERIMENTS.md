@@ -42,3 +42,12 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - The timing run's zero breaks were sampling: its 3 glued worlds all drew infinite glue. The strength range needs no
   change. More breaks would come from the unbreakable share (0.25: 42% of glued worlds break) or a larger
   `constraint_fraction` (glued worlds are 0.75 × 0.3 = 22.5% of all), not from the range.
+
+## 2026-12-22 · Phase 0 · Data config v2: more breaking glue
+
+- `configs/phase0_data.yaml` → `data/phase0_v2`: `constraint_fraction` 0.3 → 0.4, `glue_strength` RODEO's own
+  range [3.16e3, 1e5] N/m², `glue_unbreakable` 0.5 → 0.25. A count over the split seeds (no solve): train has 885 glued
+  worlds of 3,000 (661 with finite glue), val 58 of 200, test 63 of 200. With the sweep's 55.5% break rate for finite
+  glue, about 367 / 23 / 28 trajectories should break, against about 190 in train under v1.
+- v1's 12 timing trajectories stay in `data/phase0_v1` and are not mixed in. The sweep config pins
+  `constraint_fraction` 0.3, so it still reproduces the same seeds.

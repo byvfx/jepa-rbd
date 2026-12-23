@@ -29,7 +29,7 @@ bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4            # config
 bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --limit 4  # a few per split, to time it
 ```
 
-This makes `data/phase0_v1/` (gitignored): one `.npz` per trajectory in `train/`, `val/`, `test/` (seeded RODEO worlds
+This makes `data/phase0_v2/` (gitignored): one `.npz` per trajectory in `train/`, `val/`, `test/` (seeded RODEO worlds
 with random kicks) and `houdini/<scene>/` (the Phase 4 Houdini scenes' RODEO and Bullet runs, an out-of-distribution
 test set), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metrics.json`. Resumable. The format is
 described in [`jepa_rbd/data/format.py`](jepa_rbd/data/format.py); `jepa_rbd.data.format.load(path)` reads a file.
