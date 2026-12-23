@@ -6,7 +6,8 @@ latent learns contacts, rest and broken glue without being told, which we can ch
 everything.
 
 Training data comes from [RODEO](https://github.com/byvfx/rodeo) (seeded rollouts of stacks, piles, walls and Voronoi
-fracture) and from Houdini Bullet exports through RODEO's bridge. RODEO is a dependency: this repo does not copy its code.
+fracture). Houdini exports (RODEO and Bullet runs of production scenes) come in through RODEO's bridge as a test set
+only. RODEO is a dependency: this repo does not copy its code.
 
 > **Status: Phase 0 of 3 (data pipeline), nothing trained yet.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
 
@@ -34,6 +35,11 @@ test set), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metr
 described in [`jepa_rbd/data/format.py`](jepa_rbd/data/format.py); `jepa_rbd.data.format.load(path)` reads a file.
 The Houdini runs are read from RODEO's `results/`, which is not in RODEO's git: they exist only on the machine that
 made them.
+
+Glued worlds: `rollout.glue_strength` (a range, N/m²) and `rollout.glue_unbreakable` (share that never breaks) replace
+RODEO's own glue strength draw without changing a seed's scene or kicks; every glued trajectory records
+`meta["glue_peak_stress"]`, the strength below which it would have broken. `experiments/phase0_glue_sweep.py`
+(`configs/phase0_glue_sweep.yaml`) measures that peak over glued worlds, to choose the draw.
 
 ## Layout
 

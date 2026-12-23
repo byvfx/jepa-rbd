@@ -1,0 +1,119 @@
+{
+ "name": "phase0_glue_sweep",
+ "rodeo_commit": "552cfd9 (dirty)",
+ "config": {
+  "name": "phase0_glue_sweep",
+  "base": "configs/phase0_data.yaml",
+  "rollout": {
+   "fps": 120,
+   "stride": 2,
+   "seconds": 2.0,
+   "worlds_per_batch": 1,
+   "stack_max": 12,
+   "pile_max": 30,
+   "pile_layers_max": 3,
+   "constraint_fraction": 0.3,
+   "kicks": [
+    0,
+    3
+   ],
+   "kick_speed": [
+    0.3,
+    3.0
+   ],
+   "kick_spin": 0.5,
+   "solver": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   },
+   "glue_strength": [
+    1.0,
+    1.0
+   ],
+   "glue_unbreakable": 1.0
+  },
+  "seeds_from": 5000000,
+  "worlds": 48,
+  "candidates": [
+   [
+    3162.3,
+    100000.0,
+    0.5
+   ],
+   [
+    3162.3,
+    100000.0,
+    0.25
+   ],
+   [
+    3162.3,
+    100000.0,
+    0.0
+   ],
+   [
+    1000.0,
+    100000.0,
+    0.25
+   ],
+   [
+    3162.3,
+    300000.0,
+    0.25
+   ]
+  ]
+ },
+ "gpus": [
+  "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+ ],
+ "worlds": 48,
+ "complete": 47,
+ "failed": [
+  {
+   "seed": 5000209,
+   "kind": "glued_stand",
+   "status": "left its cell at step 236",
+   "rodeo_strength_per_area": 78774.37310346677,
+   "seconds": 227.92080476199044,
+   "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+  }
+ ],
+ "seconds_per_world": 102.25633357222735,
+ "peak_stress": {
+  "p5": 5072.006715269954,
+  "p25": 8419.483327144651,
+  "p50": 21243.682596391944,
+  "p75": 48791.956372751374,
+  "p95": 147928.60741001807
+ },
+ "peak_stress_by_kind": {
+  "glued_drop": {
+   "worlds": 19,
+   "p5": 7879.087482364142,
+   "p25": 17467.160405700568,
+   "p50": 26844.15336689033,
+   "p75": 50951.34296217182,
+   "p95": 158214.09549031354
+  },
+  "glued_stand": {
+   "worlds": 28,
+   "p5": 4454.020524816634,
+   "p25": 6944.623237762734,
+   "p50": 12533.572951951879,
+   "p75": 45222.18301527718,
+   "p95": 106761.8004964039
+  }
+ },
+ "rodeo_draw": {
+  "finite": 24,
+  "would_break": 15,
+  "expected_break_share": 0.2775796435874001
+ },
+ "candidates": {
+  "[3.16e+03, 1e+05] unbreakable 0.5": 0.2775792104143119,
+  "[3.16e+03, 1e+05] unbreakable 0.25": 0.4163688156214678,
+  "[3.16e+03, 1e+05] unbreakable 0.0": 0.5551584208286238,
+  "[1e+03, 1e+05] unbreakable 0.25": 0.49578773733369763,
+  "[3.16e+03, 3e+05] unbreakable 0.25": 0.3239997953269723
+ }
+}

@@ -28,3 +28,17 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   gap), the full chain ground–0–1–…–19 once settled.
 - Conclusion: the pipeline works for both sources. The full config (3,400 RODEO trajectories) is about 17 h on the
   laptop alone.
+
+## 2026-12-22 · Phase 0 · Glue strength sweep (laptop)
+
+- `experiments/phase0_glue_sweep.py` with `configs/phase0_glue_sweep.yaml`: the first 48 glued seeds from 5,000,000
+  (outside every split), phase0_data rollout settings with kicks, glue unbreakable; each world records its peak bond
+  stress (force and torque), the strength_per_area below which it breaks (unit test: breaks at 0.9× peak, holds at
+  1.1×). RODEO `552cfd9` (reported dirty by WSL git, clean from Windows git). 47 complete, 1 left its cell; 102 s per
+  world with 4 workers. Output: `results/2026-12-22_phase0_glue_sweep/` (metrics.json, worlds.jsonl, peak_stress.png).
+- Peak stress, N/m²: median 2.1e4 (p5 5.1e3, p95 1.5e5); standing slabs median 1.3e4, dropped 2.7e4. RODEO's own
+  draw (log-uniform 10^3.5–10^5, infinite in half the worlds) covers that spread: 15 of the 24 finite draws break, an
+  expected 28% of glued worlds.
+- The timing run's zero breaks were sampling: its 3 glued worlds all drew infinite glue. The strength range needs no
+  change. More breaks would come from the unbreakable share (0.25: 42% of glued worlds break) or a larger
+  `constraint_fraction` (glued worlds are 0.75 × 0.3 = 22.5% of all), not from the range.

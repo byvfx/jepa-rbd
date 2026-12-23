@@ -10,6 +10,13 @@ trajectories affordable (EXPERIMENTS.md 2026-12-21). The worlds do not interact;
 cell is stopped, so they never can. Newton's tolerance is over the whole problem, so a trajectory agrees with the
 same seed solved alone or in another batch to the solver tolerance, not bit for bit; the batch is recorded in meta.
 
+Glue strength: RODEO's `random_glued` draws strength_per_area log-uniform in [10^3.5, 10^5] N/m², or infinite in half
+the worlds. `glue_strength` (a range) replaces that draw, `glue_unbreakable` of the glued worlds staying infinite; it is
+drawn from its own stream (seed, 1), so a seed's scene and kicks do not change with it. Every glued trajectory records
+`glue_peak_stress`: the smallest strength_per_area that would have held every bond (force and torque) over the whole
+run, measured before any break. A world breaks if and only if its strength is below it (until the first break the run
+is the same whatever the strength).
+
 A kick changes the velocity of one body at a stored frame, before that frame's step: Δv in a random direction and a
 random spin Δω. The trajectory stores it as that frame's action, and v, w at the frame are the velocities before it.
 """
@@ -59,6 +66,9 @@ class RolloutConfig:
     kick_spin: float = 0.5               # |Δω| up to kick_spin · |Δv| / body radius
     kick_frames: tuple = (0.1, 0.8)      # kicks fall in this part of the trajectory
     max_orth: float = 5.0                # a world whose body deforms this much is stopped
+    # glue (see the module text); None keeps RODEO's own draw
+    glue_strength: tuple | None = None   # strength_per_area [N/m²], log-uniform
+    glue_unbreakable: float = 0.5        # share of glued worlds whose glue never breaks
 
     @property
     def dt(self) -> float:
@@ -92,7 +102,32 @@ def build_world(seed: int, cfg: RolloutConfig) -> dict:
     density = np.full(len(meshes), math.exp(rng.uniform(math.log(low), math.log(high))))
     if "density_factor" in meta:
         density *= np.asarray(meta["density_factor"])
+    if "glue" in meta and cfg.glue_strength is not None:
+        meta["spec"]["glue"]["strength_per_area"] = glue_strength(seed, cfg)
     return {"seed": seed, "meshes": meshes, "meta": meta, "density": density, "rng": rng}
+
+
+def glue_strength(seed: int, cfg: RolloutConfig) -> float:
+    """strength_per_area of a glued world under `cfg.glue_strength`, from the stream (seed, 1)."""
+    rng = np.random.default_rng([seed, 1])
+    if rng.random() < cfg.glue_unbreakable:
+        return float("inf")
+    low, high = cfg.glue_strength
+    return float(math.exp(rng.uniform(math.log(low), math.log(high))))
+
+
+def unit_strengths(meta: dict, first_body: int, shift) -> tuple[np.ndarray, np.ndarray]:
+    """Force and torque strength of each of a scene's constraints at strength_per_area = 1 (inf: not glue), in
+    `constraint_arrays` order. A bond's force F needs strength_per_area F / unit to hold."""
+    spec = meta["spec"]
+    n = len(constraint_arrays(meta, spec, first_body=first_body, shift=shift)["a"])
+    if "glue" not in spec:
+        return np.full(n, np.inf), np.full(n, np.inf)
+    unit = {**spec, "glue": {**spec["glue"], "strength_per_area": 1.0}}
+    arr = constraint_arrays({k: v for k, v in meta.items() if k != "springs"}, unit, first_body=first_body, shift=shift)
+    force, torque = np.asarray(arr["strength"], float), np.asarray(arr["rot_strength"], float)
+    rest = n - len(force)                                # the scene's other constraints come after the glue
+    return np.concatenate([force, np.full(rest, np.inf)]), np.concatenate([torque, np.full(rest, np.inf)])
 
 
 def kick_plan(rng: np.random.Generator, cfg: RolloutConfig, radius: np.ndarray, static: np.ndarray) -> dict[int, list]:
@@ -132,13 +167,14 @@ class Batch:
         self.bodies, self.q0 = AffineBodies.from_meshes(meshes, density.tolist(), device=device, dtype=torch.float64)
         self.world = world
         self.v0 = torch.zeros_like(self.q0)
-        arrays, cworld, self.centres = [], [], []
+        arrays, cworld, self.centres, units = [], [], [], []
         for w, meta in enumerate(self.metas):
             first, last = meta["bodies"]
             if "velocity" in meta:
                 self.v0[first:last, 0] = torch.as_tensor(np.asarray(meta["velocity"]), dtype=self.q0.dtype, device=device)
             if "spec" in meta:
                 arrays.append(constraint_arrays(meta, meta["spec"], first_body=first, shift=meta["shift"]))
+                units.append(unit_strengths(meta, first, meta["shift"]))
                 cworld += [w] * len(arrays[-1]["a"])
             side = math.ceil(math.sqrt(len(worlds)))
             gx, gz = divmod(w, side)
@@ -146,6 +182,9 @@ class Batch:
         self.centres = np.asarray(self.centres)
         self.constraints = build_constraints(self.q0, arrays)
         self.constraint_world = np.asarray(cworld, np.int64)
+        if units:
+            self.unit_force, self.unit_torque = (torch.as_tensor(np.concatenate([u[i] for u in units]), device=device)
+                                                 for i in (0, 1))
         radius = self.bodies.radius.double().cpu().numpy()
         static = self.bodies.static.cpu().numpy()
         self.plans = [kick_plan(w["rng"], cfg, radius[m["bodies"][0]:m["bodies"][1]], static[m["bodies"][0]:m["bodies"][1]])
@@ -185,6 +224,9 @@ class Batch:
         active = [] if cs is not None else None
         q, v = self.q0.clone(), self.v0.clone()
         iterations, unconverged = [], 0
+        peak = None if cs is None else torch.zeros(len(self.constraint_world), dtype=self.q0.dtype, device=dev)
+        intact = None if cs is None else torch.ones(len(self.worlds), dtype=torch.bool, device=dev)
+        cworld = None if cs is None else torch.as_tensor(self.constraint_world, device=dev)
         for step in range(cfg.steps + 1):
             if step % cfg.stride == 0:
                 f = step // cfg.stride
@@ -207,11 +249,17 @@ class Batch:
             if bad:
                 return None, step, bad
             v = problem.end_step(q_new)
+            if cs is not None:                              # stress before the world's first break (module text)
+                need = torch.maximum(cs.feedback["force"] / self.unit_force, cs.feedback["torque"] / self.unit_torque)
+                peak = torch.where(intact[cworld], torch.maximum(peak, need), peak)
+                gone = torch.zeros_like(intact).index_put_((cworld[~cs.active],), torch.tensor(True, device=dev))
+                intact &= ~gone
             q = q_new
             iterations.append(len(log.residual) - 1)
             unconverged += log.status != "converged"
         stats = {"iterations_mean": float(np.mean(iterations)), "iterations_max": int(max(iterations)),
                  "unconverged_steps": unconverged}
+        self.peak = None if peak is None else peak.cpu().numpy()
         return (qs.cpu().numpy(), vs.cpu().numpy(), action, None if active is None else np.stack(active), stats), None, {}
 
     def trajectories(self, result, seconds: float) -> list[Trajectory]:
@@ -239,13 +287,17 @@ class Batch:
             faces = faces_all[(faces_all[:, 0] >= verts[0]) & (faces_all[:, 0] <= verts[-1])] - verts[0]
             labels = ContactLabeler(rest, faces, vb, radius=cfg.contact["radius"],
                                     query_radius=cfg.contact["query_radius"], device=self.device)
-            extra, broken = {}, np.zeros(len(p), np.int64)
+            extra, broken, extra_meta = {}, np.zeros(len(p), np.int64), {}
             if cs is not None and (self.constraint_world == w).any():
                 rows = np.flatnonzero(self.constraint_world == w)
                 a, b = cs.body_a.cpu().numpy()[rows], cs.body_b.cpu().numpy()[rows]
                 extra = {"constraint_a": a - first, "constraint_b": np.where(b >= 0, b - first, -1),
                          "constraint_active": active[:, rows]}
                 broken = (~active[:, rows]).sum(1)
+                glue = np.isfinite(self.unit_force.cpu().numpy()[rows])
+                if glue.any():
+                    extra_meta = {"glue_peak_stress": float(self.peak[rows][glue].max()),
+                                  "glue_strength_per_area": float(meta["spec"]["glue"]["strength_per_area"])}
             kind = meta["kind"]
             traj = Trajectory(
                 names=np.array([f"piece{i}" for i in range(last - first)]), p=p, A=A, com_rest=p[0].copy(),
@@ -256,7 +308,7 @@ class Batch:
                       "density": float(self.worlds[w]["density"][0]), "sim_dt": cfg.dt, "stride": cfg.stride,
                       "kicks": sum(len(k) for k in self.plans[w].values()), "batch_seeds": seeds,
                       "batch_bodies": int(self.bodies.num_bodies), "batch_seconds": seconds, **stats,
-                      "rollout_config": asdict(cfg), "status": "complete"})
+                      "rollout_config": asdict(cfg), "status": "complete", **extra_meta})
             out.append(traj)
         return out
 
@@ -283,7 +335,9 @@ def rollout_batch(seeds: list[int], cfg: RolloutConfig, device="cuda", log=print
         trajs = batch.trajectories(result, seconds)
         for t in trajs:
             reports[t.meta["seed"]] = {"seed": t.meta["seed"], "kind": t.meta["kind"], "status": "complete",
-                                       "bodies": t.bodies, "frames": t.frames, "kicks": t.meta["kicks"]}
+                                       "bodies": t.bodies, "frames": t.frames, "kicks": t.meta["kicks"],
+                                       "broken": int(t.broken[-1]),
+                                       **{k: t.meta[k] for k in ("glue_peak_stress", "glue_strength_per_area") if k in t.meta}}
         done += trajs
         todo = []
     return done, [reports[s] for s in seeds]

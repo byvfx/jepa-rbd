@@ -134,6 +134,7 @@ Stop at each phase boundary and report a table plus videos.
 | Repo (2026-12-21) | Separate repo `jepa-rbd`, private on GitHub (byvfx), next to the RODEO checkout |
 | RODEO (2026-12-21) | Dependency, editable install into the same WSL env; nothing copied |
 | First input (2026-12-21) | Per-body state tensors; renders only in optional Phase 3 |
+| Training source (2026-12-22) | RODEO rollouts only. Bullet runs stay in the `houdini` test split; no Bullet training data for now |
 
 ## 10. Unknowns to verify early
 

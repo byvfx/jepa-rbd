@@ -1,0 +1,18 @@
+# Glue tuning for Phase 0 (EXPERIMENTS.md 2026-12-22). Glued worlds only, glue unbreakable: each world's peak bond
+# stress is the strength_per_area below which it would have broken (jepa_rbd.data.rollouts module text), so one run
+# gives the break rate of any strength range. Run:
+#   tools/wsl/py.sh experiments/phase0_glue_sweep.py --config configs/phase0_glue_sweep.yaml --jobs 4
+name: phase0_glue_sweep
+base: configs/phase0_data.yaml     # rollout settings come from here; `rollout` below overrides them
+rollout:
+  glue_strength: [1.0, 1.0]        # unused: every world unbreakable
+  glue_unbreakable: 1.0
+seeds_from: 5000000                # outside every split of phase0_data
+worlds: 48                         # the first this many glued seeds from seeds_from
+# break share of glued worlds under candidate draws, from the measured peaks: [low, high, unbreakable share]
+candidates:
+  - [3162.3, 100000.0, 0.5]        # RODEO's own draw (random_glued)
+  - [3162.3, 100000.0, 0.25]
+  - [3162.3, 100000.0, 0.0]
+  - [1000.0, 100000.0, 0.25]
+  - [3162.3, 300000.0, 0.25]
