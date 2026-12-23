@@ -27,11 +27,14 @@ Set `RODEO_REPO` if RODEO lives somewhere other than `../rodeo`.
 ```bash
 bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4            # configs/phase0_data.yaml
 bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --limit 4  # a few per split, to time it
+bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --shard 0/2  # half the seeds; the other machine runs 1/2
 ```
 
 This makes `data/phase0_v2/` (gitignored): one `.npz` per trajectory in `train/`, `val/`, `test/` (seeded RODEO worlds
 with random kicks) and `houdini/<scene>/` (the Phase 4 Houdini scenes' RODEO and Bullet runs, an out-of-distribution
-test set), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metrics.json`. Resumable. The format is
+test set), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metrics.json`. Resumable. Split across
+machines with `--shard K/N`: copy the other machines' `train/`, `val/`, `test/` and `reports/` into one dataset folder,
+then run `--summarize` there. The format is
 described in [`jepa_rbd/data/format.py`](jepa_rbd/data/format.py); `jepa_rbd.data.format.load(path)` reads a file.
 The Houdini runs are read from RODEO's `results/`, which is not in RODEO's git: they exist only on the machine that
 made them.

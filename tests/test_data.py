@@ -130,3 +130,17 @@ def test_houdini_export():
     assert len(t.contacts_at(0)) == 0
     assert {tuple(x) for x in t.contacts_at(t.frames - 1)} == {(0, -1)} | {(i, i + 1) for i in range(19)}
     np.testing.assert_allclose(t.v[1:], (t.p[1:] - t.p[:-1]) / t.dt)
+
+
+def test_shards_split_the_plan():
+    import sys
+    sys.path.insert(0, str(REPO / "experiments"))
+    from phase0_generate import parse_shard, seed_plan
+    cfg = yaml.safe_load((REPO / "configs/phase0_data.yaml").read_text())
+    whole = seed_plan(cfg, None)
+    parts = [seed_plan(cfg, None, (k, 2)) for k in range(2)]
+    assert sorted(parts[0] + parts[1]) == sorted(whole) and not set(parts[0]) & set(parts[1])
+    assert abs(len(parts[0]) - len(parts[1])) <= 1
+    assert parse_shard("1/2") == (1, 2)
+    with pytest.raises(ValueError):
+        parse_shard("2/2")

@@ -1,11 +1,13 @@
 """Phase 0: generate the trajectory dataset (configs/phase0_data.yaml, HANDOFF §7).
 
-    python experiments/phase0_generate.py [--config ...] [--jobs 4] [--limit N] [--skip-houdini] [--summarize]
+    python experiments/phase0_generate.py [--config ...] [--jobs 4] [--limit N] [--shard K/N] [--skip-houdini] [--summarize]
 
 RODEO worlds go to <dataset>/<split>/<seed>.npz, solved by `--jobs` worker processes side by side (RODEO's solver is
 launch-bound, so the GPU has room). Houdini rollouts go to <dataset>/houdini/<scene>/<rollout>.npz. Then
 <dataset>/manifest.jsonl lists every trajectory and results/<date>_<name>/metrics.json sums the dataset up.
 Resumable: what is on disk is not made again; a seed that failed is recorded and not retried.
+--shard K/N makes only every N-th seed of the plan from the K-th on (K = 0..N-1), so N machines can split a run: each
+writes its own report files, and copying every machine's <dataset> into one and running --summarize there merges them.
 """
 from __future__ import annotations
 
@@ -26,13 +28,22 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 
 
-def seed_plan(cfg, limit):
+def seed_plan(cfg, limit, shard=(0, 1)):
+    """[(split, seed)] for this shard (k, n): every n-th entry of the whole plan, from the k-th."""
     from jepa_rbd.data.splits import seed_ranges
     plan = []
     for split, r in seed_ranges(cfg["splits"]).items():
         seeds = list(r)[:limit] if limit else list(r)
         plan += [(split, s) for s in seeds]
-    return plan
+    k, n = shard
+    return plan[k::n]
+
+
+def parse_shard(text: str) -> tuple[int, int]:
+    k, n = (int(x) for x in text.split("/"))
+    if not 0 <= k < n:
+        raise ValueError(f"--shard {text}: need 0 <= K < N")
+    return k, n
 
 
 def rodeo_root() -> Path:
@@ -49,19 +60,20 @@ def rodeo_commit() -> str:
         return "unknown"
 
 
-def worker(cfg, dataset: Path, index: int, workers: int, limit):
+def worker(cfg, dataset: Path, index: int, workers: int, limit, shard=(0, 1)):
     import torch
     from jepa_rbd.data.rollouts import RolloutConfig, rollout_batch
     rcfg = RolloutConfig.from_dict(cfg["rollout"])
     torch.manual_seed(0)
-    reports = dataset / "reports" / f"worker{index}.jsonl"
+    name = f"worker{index}" if shard == (0, 1) else f"shard{shard[0]}of{shard[1]}_worker{index}"
+    reports = dataset / "reports" / f"{name}.jsonl"
     reports.parent.mkdir(parents=True, exist_ok=True)
     failed = {json.loads(line)["seed"] for path in (dataset / "reports").glob("*.jsonl") for line in path.read_text().splitlines()
               if json.loads(line)["status"] != "complete"}
-    todo = [(split, s) for split, s in seed_plan(cfg, limit)[index::workers]
+    todo = [(split, s) for split, s in seed_plan(cfg, limit, shard)[index::workers]
             if not (dataset / split / f"{s:07d}.npz").exists() and s not in failed]
     gpu, commit = torch.cuda.get_device_name(0), rodeo_commit()
-    print(f"worker {index}: {len(todo)} seeds on {gpu}", flush=True)
+    print(f"worker {index} (shard {shard[0]}/{shard[1]}): {len(todo)} seeds on {gpu}", flush=True)
     for i in range(0, len(todo), rcfg.worlds_per_batch):
         chunk = todo[i:i + rcfg.worlds_per_batch]
         split_of = dict((s, sp) for sp, s in chunk)
@@ -69,7 +81,7 @@ def worker(cfg, dataset: Path, index: int, workers: int, limit):
         trajs, reps = rollout_batch([s for _, s in chunk], rcfg, log=lambda m: print(f"worker {index}:{m}", flush=True))
         seconds = time.perf_counter() - t0
         for t in trajs:
-            t.meta.update(split=split_of[t.meta["seed"]], gpu=gpu, rodeo_commit=commit, scene=str(t.meta["seed"]),
+            t.meta.update(split=split_of[t.meta["seed"]], gpu=gpu, shard=f"{shard[0]}/{shard[1]}", rodeo_commit=commit, scene=str(t.meta["seed"]),
                           source_group="rodeo", seconds=seconds / len(chunk), jobs=workers)
             t.save(dataset / t.meta["split"] / f"{t.meta['seed']:07d}.npz")
         with reports.open("a") as fh:
@@ -165,6 +177,7 @@ def main():
     ap.add_argument("--config", default=str(REPO / "configs/phase0_data.yaml"))
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--limit", type=int, default=None, help="at most this many seeds per split")
+    ap.add_argument("--shard", default="0/1", help="K/N: this machine's share of the seeds (see the module text)")
     ap.add_argument("--skip-houdini", action="store_true")
     ap.add_argument("--summarize", action="store_true", help="manifest and summary from what is on disk")
     ap.add_argument("--out", default=None)
@@ -174,11 +187,12 @@ def main():
     dataset = REPO / cfg["dataset"]
     out = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
     if args.worker is not None:
-        worker(cfg, dataset, args.worker, args.jobs, args.limit)
+        worker(cfg, dataset, args.worker, args.jobs, args.limit, parse_shard(args.shard))
         return
     if not args.summarize:
         t0 = time.perf_counter()
-        extra = ["--limit", str(args.limit)] if args.limit else []
+        parse_shard(args.shard)
+        extra = (["--limit", str(args.limit)] if args.limit else []) + ["--shard", args.shard]
         procs = [subprocess.Popen([sys.executable, __file__, "--config", args.config, "--jobs", str(args.jobs),
                                    "--worker", str(i), *extra]) for i in range(args.jobs)]
         codes = [p.wait() for p in procs]
