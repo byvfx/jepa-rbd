@@ -44,6 +44,20 @@ RODEO's own glue strength draw without changing a seed's scene or kicks; every g
 `meta["glue_peak_stress"]`, the strength below which it would have broken. `experiments/phase0_glue_sweep.py`
 (`configs/phase0_glue_sweep.yaml`) measures that peak over glued worlds, to choose the draw.
 
+## Phase 1 (code written, not trained yet)
+
+```bash
+bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa         # configs/phase1_jepa.yaml
+bash tools/wsl/py.sh experiments/phase1_train.py --kind supervised   # the same encoder, regressing the next state
+bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints checkpoints/<jepa>.pt checkpoints/<supervised>.pt
+```
+
+Transitions (`jepa_rbd/data/transitions.py`) are per-body tokens from pose, velocity, ground clearance and shape, with
+pair features (relative position, bounding-sphere gap) as attention bias; contact and glue labels are for the probes
+only. The JEPA (`jepa_rbd/models/jepa.py`) predicts the EMA target encoder's latents of the next frame from the current
+latents and the kick. The probes (`jepa_rbd/probes/linear.py`) score contacts, ground contact, broken glue and rest on
+frozen latents against a random encoder, the supervised model and the raw features, and decode the next position.
+
 ## Layout
 
 | path | what |

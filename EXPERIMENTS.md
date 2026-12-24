@@ -51,3 +51,14 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   glue, about 367 / 23 / 28 trajectories should break, against about 190 in train under v1.
 - v1's 12 timing trajectories stay in `data/phase0_v1` and are not mixed in. The sweep config pins
   `constraint_fraction` 0.3, so it still reproduces the same seeds.
+
+## 2026-12-24 · Correction to 2026-12-21 (timing run): generation throughput
+
+- The timing run's 72 s per trajectory (about 200 an hour, 17 h for 3,400) was far too optimistic. The v2 run (laptop,
+  shard 0/2, 4 workers, stopped after about 18 h) averaged 499 s per trajectory, about 29 an hour: drop 153 s, stack
+  321, wall 498, glued 593, springs 607, pile 670. The same seed takes the same time in both runs (train seed 0: 130 s,
+  129 s), so the 12 timing seeds were simply small worlds; glued worlds that break also take more Newton iterations
+  (seed 2: 9.2 a step against 5.5 with unbreakable glue). GPU use was about 18% with 4 workers, so more workers per
+  GPU should help; not measured yet.
+- v2 on disk so far: 519 train trajectories from the laptop; 80 of their 157 glued worlds broke; 1 failed (seed 364,
+  left its cell).
