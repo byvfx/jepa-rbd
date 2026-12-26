@@ -99,3 +99,14 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   representation. Pooled AUROC partly rewards telling families apart (stacks touch, drops don't).
 - Next position, one frame: everything trails constant velocity (0.81 mm; supervised 3.7, JEPA 6.0), worst on joints
   and springs. Most RODEO families are 1–3 scenes, too few to read alone.
+
+## 2026-12-26 · Phase 1 · Videos: JEPA probes on RODEO's test scenes
+- Laptop (RTX 4000 Ada), `configs/phase1_videos_rodeo.yaml`: 92 mp4s (truth beside the JEPA probes' reading, true
+  poses in both panels), 1,276 s. Videos stay local (`*.mp4` is gitignored); per-scene scores in
+  `results/2026-12-26_phase1_videos_rodeo/metrics.json`. Probes fitted as in `phase1_probes.py` (v1 train/val).
+- The v1 val best-F1 cuts do not transfer: contact F1 at that cut is below 0.01 in 66 of 92 scenes (stack20 ranks contacts at
+  AUROC 0.95 but every score falls below the cut), and in slab_break the glue cut marks half the bonds broken. The
+  videos therefore mark each scene's top k (k = true count); both F1s are logged.
+- Per-scene medians (AUROC / F1 top-k): broken glue 0.76 / 0.73, rest 0.75 / 0.82, contact 0.70 / 0.04. Contacts are
+  0.2–2% of pairs in glued and pile scenes, so an AUROC of 0.66–0.78 finds almost none; stacks and the wall are better
+  (0.93–0.95, F1 0.36–0.57). glass_drop contacts are below chance (0.20).

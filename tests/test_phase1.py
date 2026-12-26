@@ -8,7 +8,7 @@ from jepa_rbd.data.format import Trajectory  # noqa: E402
 from jepa_rbd.data.transitions import (ANG, DYN_DIM, PAIR_DIM, POS, STATE_DIM, VEL, Scene, Transitions, collate,  # noqa: E402
                                        lowest_points, pair_features)
 from jepa_rbd.models.jepa import JEPA, ModelConfig, Supervised, effective_rank, ema_momentum  # noqa: E402
-from jepa_rbd.probes.linear import auroc, average_precision, fit_logistic, probe_sets, run_probe  # noqa: E402
+from jepa_rbd.probes.linear import auroc, average_precision, f1_threshold, fit_logistic, probe_sets, run_probe  # noqa: E402
 
 
 def cube_traj(S=4, B=2, dt=1 / 60):
@@ -155,6 +155,12 @@ def test_probe_scores():
     x = rng.normal(size=(400, 3))
     y = x[:, 0] + 0.1 * rng.normal(size=400) > 0
     assert auroc(fit_logistic(x, y, 1e-3).score(x), y) > 0.95
+
+
+def test_f1_threshold():
+    s = np.array([0.9, 0.8, 0.7, 0.2, 0.1])
+    assert f1_threshold(s, np.array([True, True, False, False, False])) == 0.7     # cut between 0.8 and 0.7
+    assert f1_threshold(s, np.array([True, True, True, True, True])) < 0.1         # all positive
 
 
 def test_run_probe_groups_match_the_whole_test_set():

@@ -1,0 +1,9 @@
+# Phase 1 videos: RODEO's test scenes, truth beside what linear probes read from the JEPA's frozen latents.
+#   tools/wsl/py.sh experiments/phase1_videos.py --config configs/phase1_videos_rodeo.yaml
+# The probes are fitted exactly as in phase1_probes.py (the base config's probes: section, v1 train/val), then drawn on
+# every frame. Yes/no: each scene's top k per probe (k = its true positive count); the v1 val best-F1 cut is logged too.
+name: phase1_videos_rodeo
+base: configs/phase1_jepa_v1.yaml
+checkpoint: checkpoints/2026-12-25_phase1_jepa_v1_jepa.pt
+scenes: data/rodeo_scenes/rodeo_scenes
+size: [1440, 600]              # both panels together

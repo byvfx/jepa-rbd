@@ -66,7 +66,8 @@ bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints ... --test data/
 ```
 
 Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the
-same probes, still fitted on the config's train and val, on another folder of scenes.
+same probes, still fitted on the config's train and val, on another folder of scenes. `experiments/phase1_videos.py`
+(`configs/phase1_videos_rodeo.yaml`) renders each scene with its labels beside what the probes read from the JEPA.
 
 Transitions (`jepa_rbd/data/transitions.py`) are per-body tokens from pose, velocity, ground clearance and shape, with
 pair features (relative position, bounding-sphere gap) as attention bias; contact and glue labels are for the probes
