@@ -62,3 +62,17 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   GPU should help; not measured yet.
 - v2 on disk so far: 519 train trajectories from the laptop; 80 of their 157 glued worlds broke; 1 failed (seed 364,
   left its cell).
+
+## 2026-12-25 · Phase 1 · JEPA and supervised baseline on v1 data, probe gate
+
+- Compute machine (RTX 4070 Ti SUPER), `configs/phase1_jepa_v1.yaml`, `data/phase0_v1` (RODEO `42bd960`): 2,993 train
+  scenes (359,160 transitions), 200 val. Probes: 400 train, 100 val, 156 test scenes (every 8th frame). 1.64 M trainable parameters, 20k steps, batch 64,
+  seed 0. JEPA 546 s, supervised 332 s. Results in `results/2026-12-25_phase1_jepa_v1/`.
+- No collapse without VICReg: the JEPA's val effective rank rose from 24 (step 1k) to 61 (step 15k) and held; the
+  predictor's output tracks it (58). Final val latent loss 0.0059.
+- Probes on test scenes, AUROC: contact JEPA 0.864, supervised 0.855, random 0.812, raw 0.822. Broken glue JEPA 0.774,
+  supervised 0.903, random 0.915, raw 0.840. Ground and rest: the JEPA is at or below raw features (ground 0.936 vs
+  0.992). The proposed gate (beat random and supervised on contact and glue) fails on glue.
+- The random encoder scoring 0.915 on broken glue says the label is readable from simple geometry (bonded pieces
+  drifting apart), so this probe tests little on v1; v1 also has few breaks. Next position one frame ahead: constant
+  velocity 0.44 mm, supervised head 1.6 mm, JEPA ridge decode 2.9 mm; one frame is too short to separate the models.

@@ -1,0 +1,88 @@
+{
+ "kind": "jepa",
+ "checkpoint": "/mnt/c/jepa-rbd/checkpoints/2026-12-25_phase1_jepa_v1_jepa.pt",
+ "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+ "parameters": 1641096,
+ "steps": 20000,
+ "batch": 64,
+ "wall_seconds": 546.457697244,
+ "seed": 0,
+ "dataset": {
+  "path": "data/phase0_v1",
+  "train": {
+   "scenes": 2993,
+   "transitions": 359160,
+   "families": {
+    "stack": 828,
+    "drop": 312,
+    "glued": 668,
+    "wall": 336,
+    "pile": 634,
+    "springs": 215
+   }
+  },
+  "val": {
+   "scenes": 200,
+   "transitions": 24000,
+   "families": {
+    "stack": 60,
+    "drop": 22,
+    "pile": 41,
+    "glued": 45,
+    "wall": 21,
+    "springs": 11
+   }
+  }
+ },
+ "final_val": {
+  "step": 20000,
+  "split": "val",
+  "latent_loss": 0.005936843325616792,
+  "z_erank": 61.03503570556641,
+  "z_std": 0.8873332500457763,
+  "target_erank": 60.4761022567749,
+  "target_std": 0.8905238807201385,
+  "pred_erank": 57.78288898468018,
+  "pred_std": 0.8830641567707062
+ },
+ "config": {
+  "name": "phase1_jepa_v1",
+  "dataset": "data/phase0_v1",
+  "limits": {
+   "train": null,
+   "val": null,
+   "test": null
+  },
+  "model": {
+   "dim": 128,
+   "depth": 4,
+   "heads": 4,
+   "predictor_depth": 4,
+   "vicreg_weight": 0.0
+  },
+  "train": {
+   "seed": 0,
+   "steps": 20000,
+   "batch": 64,
+   "lr": 0.0003,
+   "weight_decay": 0.05,
+   "warmup": 1000,
+   "ema": [
+    0.996,
+    1.0
+   ],
+   "eval_every": 1000,
+   "val_batches": 20,
+   "workers": 4
+  },
+  "probes": {
+   "seed": 0,
+   "frame_every": 8,
+   "scenes": {
+    "train": 400,
+    "val": 100,
+    "test": 200
+   }
+  }
+ }
+}
