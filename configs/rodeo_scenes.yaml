@@ -1,0 +1,29 @@
+# RODEO's own test scenes (C:\rodeo\results, phases 1–3) as a held-out test set, `rodeo_scenes`: never trained on.
+#   python experiments/rodeo_scenes.py [--config configs/rodeo_scenes.yaml] [--list]
+# Only RODEO's reference solver (projected Newton, `newton.npz`). A scene name seen twice keeps its latest run (the runs
+# are listed oldest first). Phase 4 scenes are the `houdini` split (configs/phase0_data.yaml) and are not repeated here.
+# family: what the probes treat the scene as; `glued` scenes carry per-step glue state (`newton_constraints.npz`).
+name: rodeo_scenes
+dataset: data/rodeo_scenes           # written to <dataset>/rodeo_scenes/<scene>.npz
+root: results                        # inside the RODEO checkout (RODEO_REPO, or ../rodeo)
+rollout: newton.npz
+contact_radius: 0.002                # as the training data
+runs:
+  - {dir: 2026-12-11_phase1_reference, scenes: {drop: drop, stack5: stack, stack20: stack, stack20y: stack, wall: wall,
+                                                pile50: pile, hulls50: pile}}
+  - {dir: 2026-12-11_phase2_pile500, scenes: {pile500: pile}}
+  - {dir: 2026-12-12_phase3_stacks, scenes: {stack20: stack, pile50: pile}}
+  - {dir: 2026-12-12_phase3_glue, scenes: {springs: springs, wall_hold: glued, wall_break: glued}}
+  - {dir: 2026-12-13_phase3_glue_torque, scenes: {wall_break: glued}}
+  - {dir: 2026-12-13_phase3_hard_soft, scenes: {beam_hard: joints, beam_plastic: joints, beam_soft: joints, chain_hard: joints}}
+  - {dir: 2026-12-13_phase3_joints, scenes: {cone_hard: joints, cone_motor: joints, cone_soft: joints, sliders: joints}}
+  - {dir: 2026-12-13_phase3_joints6, scenes: {gallery: joints, gears: joints}}
+  - {dir: 2026-12-13_phase3_newton_start, scenes: {chain_hard: joints, cone_free: joints, cone_hard: joints, springs: springs}}
+  - {dir: 2026-12-14_phase3_joint_net, scenes: {cone_free: joints, cone_hard: joints, gallery: joints, gears: joints,
+                                               sliders: joints, wall_hold: glued}}
+  - {dir: 2026-12-14_phase3_finish, scenes: {impact_long: glued, impact_short: glued, impact_spread: glued}}  # not ram: its ball is driven
+  - {dir: 2026-12-14_phase3_handoff, scenes: {glass_drop: glued, glass_hold: glued, slab_break: glued, slab_hold: glued}}
+  - {dir: 2026-12-14_phase3_switch, scenes: {bend: joints, hold: joints, snap: joints}}
+seeded:                              # one scene per seed: <dir>/<case>/s<seed>_r0/<scene>/newton.npz, named <scene>_s<seed>
+  - {dir: 2026-12-17_phase3_seeds20, cases: {wall_break: [wall_break, glued], slab_break: [slab_break, glued],
+                                            pile50_newton: [pile50, pile]}}
