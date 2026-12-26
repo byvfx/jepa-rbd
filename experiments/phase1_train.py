@@ -87,7 +87,7 @@ def main():
         if args.kind == "jepa":
             model.ema_update(ema_momentum(step, steps, *tc["ema"]))
         if step % 100 == 0 or step == 1:
-            rec = {"step": step, "split": "train", "loss": float(loss), "lr": sched.get_last_lr()[0], **stats}
+            rec = {"step": step, "split": "train", "loss": float(loss.detach()), "lr": sched.get_last_lr()[0], **stats}
             log.write(json.dumps(rec) + "\n")
             log.flush()
         if step % tc["eval_every"] == 0 or step == steps:
