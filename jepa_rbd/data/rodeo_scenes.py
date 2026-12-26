@@ -84,10 +84,11 @@ def finish(t: Trajectory, constraints: dict | None) -> Trajectory:
     return t
 
 
-def geometry_key(t: Trajectory) -> str:
-    """Same rest shapes and start poses: the same scene, whatever run it came from."""
+def rollout_key(t: Trajectory) -> str:
+    """Same shapes and the same motion in every frame: the same rollout, whatever run it came from. Variants that
+    start alike but play out differently (glue that holds or breaks, hard or soft joints) get different keys."""
     h = hashlib.sha1()
-    for x in (t.rest_points, t.faces, t.p[0], t.A[0]):
+    for x in (t.rest_points, t.faces, t.p, t.A):
         h.update(np.ascontiguousarray(np.round(x, 9)).tobytes())
     return h.hexdigest()[:16]
 

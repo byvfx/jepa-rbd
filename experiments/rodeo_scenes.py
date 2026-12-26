@@ -3,7 +3,7 @@
     python experiments/rodeo_scenes.py [--config configs/rodeo_scenes.yaml] [--list] [--root <RODEO results>]
 
 --list prints the selection without converting (no GPU). Otherwise each scene goes to <dataset>/rodeo_scenes/<scene>.npz
-(existing files are kept), the same scene reached twice (same rest shapes and start poses) is written once, and a
+(existing files are kept), the same scene reached twice (same shapes and motion in every frame) is written once, and a
 summary goes to results/<date>_rodeo_scenes/metrics.json. Contact labels use RODEO's detection, so this needs CUDA.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ def main():
     cfg = yaml.safe_load(Path(args.config).read_text())
 
     from jepa_rbd.data.format import load
-    from jepa_rbd.data.rodeo_scenes import constraints_path, convert, geometry_key, select
+    from jepa_rbd.data.rodeo_scenes import constraints_path, convert, rollout_key, select
 
     root = Path(args.root) if args.root else rodeo_root() / cfg["root"]
     entries = select(root, cfg)
@@ -61,9 +61,9 @@ def main():
                 print(f"{e.scene}: {type(exc).__name__}: {exc}", flush=True)
                 rows.append({"scene": e.scene, "run": e.run, "status": f"failed: {type(exc).__name__}: {exc}"})
                 continue
-        key = geometry_key(t)
+        key = rollout_key(t)
         if key in seen:
-            print(f"{e.scene}: the same scene as {seen[key]}, left out", flush=True)
+            print(f"{e.scene}: the same rollout as {seen[key]}, left out", flush=True)
             path.unlink(missing_ok=True)
             rows.append({"scene": e.scene, "run": e.run, "status": f"duplicate of {seen[key]}"})
             continue

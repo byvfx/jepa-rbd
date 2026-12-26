@@ -44,6 +44,18 @@ RODEO's own glue strength draw without changing a seed's scene or kicks; every g
 `meta["glue_peak_stress"]`, the strength below which it would have broken. `experiments/phase0_glue_sweep.py`
 (`configs/phase0_glue_sweep.yaml`) measures that peak over glued worlds, to choose the draw.
 
+RODEO's own test scenes (phases 1–3: stacks, piles, glued walls and slabs, joints) are a second held-out split:
+
+```bash
+bash tools/wsl/py.sh experiments/rodeo_scenes.py --list   # the selection, no GPU
+bash tools/wsl/py.sh experiments/rodeo_scenes.py          # configs/rodeo_scenes.yaml -> data/rodeo_scenes/rodeo_scenes/
+```
+
+92 scenes, from the Newton reference runs in RODEO's `results/` (only on the laptop). The glued ones carry RODEO's
+per-step glue state, so `broken` is real. Bodies that never move are marked static, frame 0 takes frame 1's velocity,
+and a rollout reached from two runs is written once. Every piece gets density 1000, so the slab's 125 kg weight and the
+impact ball's mass are wrong; `ram` (a driven ball) is left out. The joint scenes are far from the training data.
+
 ## Phase 1
 
 ```bash

@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from jepa_rbd.data.rodeo_scenes import constraint_state, finish, geometry_key, select, still_bodies
+from jepa_rbd.data.rodeo_scenes import constraint_state, finish, rollout_key, select, still_bodies
 from test_phase1 import cube_traj
 
 CFG = {"rollout": "newton.npz",
@@ -65,9 +65,8 @@ def test_finish_without_constraints_keeps_none():
     t.validate()
 
 
-def test_geometry_key_same_scene_same_key():
+def test_rollout_key_tells_variants_apart():
     t, u = cube_traj(), cube_traj()
-    u.p[1:] += 1.0                                 # a different run of the same start
-    assert geometry_key(t) == geometry_key(u)
-    u.p[0, 0, 0] += 0.01
-    assert geometry_key(t) != geometry_key(u)
+    assert rollout_key(t) == rollout_key(u)        # the same rollout from two runs
+    u.p[1:] += 1.0                                 # same start, different motion: a variant, kept
+    assert rollout_key(t) != rollout_key(u)

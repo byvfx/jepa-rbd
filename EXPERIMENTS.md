@@ -76,3 +76,12 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - The random encoder scoring 0.915 on broken glue says the label is readable from simple geometry (bonded pieces
   drifting apart), so this probe tests little on v1; v1 also has few breaks. Next position one frame ahead: constant
   velocity 0.44 mm, supervised head 1.6 mm, JEPA ridge decode 2.9 mm; one frame is too short to separate the models.
+
+## 2026-12-26 · Phase 1 · RODEO's test scenes as a held-out split
+- Laptop (RTX 4000 Ada), `configs/rodeo_scenes.yaml`, RODEO `results/` at `02faf7f`: 92 scenes in
+  `data/rodeo_scenes/rodeo_scenes/` (glued 49, pile 23, joints 14, stack 3, drop, wall, springs 1 each), 46 glued with
+  breaks. Summary in `results/2026-12-26_rodeo_scenes/metrics.json`; converting all 92 takes a few minutes.
+- The first pass dropped 16 scenes as duplicates because the check compared only shapes and start poses. Hold/break
+  and hard/soft variants start alike but end 0.08–1.8 m apart (e.g. `glass_drop` 22 breaks vs `glass_hold` 0), so the
+  check now compares every frame; none of the 92 are duplicates.
+- Masses come from density 1000 throughout (wrong for the slab weight and the impact ball). Not probed yet.
