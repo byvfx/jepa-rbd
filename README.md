@@ -44,7 +44,7 @@ RODEO's own glue strength draw without changing a seed's scene or kicks; every g
 `meta["glue_peak_stress"]`, the strength below which it would have broken. `experiments/phase0_glue_sweep.py`
 (`configs/phase0_glue_sweep.yaml`) measures that peak over glued worlds, to choose the draw.
 
-## Phase 1 (code written, not trained yet)
+## Phase 1
 
 ```bash
 bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa         # configs/phase1_jepa.yaml
@@ -57,6 +57,11 @@ pair features (relative position, bounding-sphere gap) as attention bias; contac
 only. The JEPA (`jepa_rbd/models/jepa.py`) predicts the EMA target encoder's latents of the next frame from the current
 latents and the kick. The probes (`jepa_rbd/probes/linear.py`) score contacts, ground contact, broken glue and rest on
 frozen latents against a random encoder, the supervised model and the raw features, and decode the next position.
+
+First result (2026-12-25, compute machine, `configs/phase1_jepa_v1.yaml` on `data/phase0_v1`, table in
+`results/2026-12-25_phase1_jepa_v1/probes.md`): the latent does not collapse (effective rank 61) and the JEPA leads on
+contacts (AUROC 0.864 against 0.855 supervised, 0.812 random), but trails on broken glue (0.774 against 0.903 and
+0.915). On a machine without the editable installs, set `PYTHONPATH` to both checkouts (`/mnt/c/jepa-rbd:/mnt/c/rodeo`).
 
 ## Layout
 
