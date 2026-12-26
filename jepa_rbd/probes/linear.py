@@ -121,16 +121,26 @@ def fit_logistic(x: np.ndarray, y: np.ndarray, l2: float, device="cpu", iters: i
     return Logistic(mean, std, w.detach(), b.detach())
 
 
-def run_probe(train, val, test, l2s=(1e-4, 1e-3, 1e-2, 1e-1), device="cpu") -> dict:
-    """Pick L2 on val by AUROC, report test AUROC and AP, and the label balance."""
-    (xtr, ytr), (xva, yva), (xte, yte) = train, val, test
+def score(s: np.ndarray, y: np.ndarray) -> dict:
+    return {"auroc": auroc(s, y), "ap": average_precision(s, y), "test": int(len(y)),
+            "test_positive_rate": float(y.mean()) if len(y) else float("nan")}
+
+
+def run_probe(train, val, test, l2s=(1e-4, 1e-3, 1e-2, 1e-1), device="cpu", groups=None) -> dict:
+    """Pick L2 on val by AUROC, report test AUROC and AP, and the label balance. Instead of `test`, `groups`
+    ({name: (x, y)}, e.g. the test set split by scene family) are scored one by one with the same fitted probe, under
+    "by_group", and together as the test set (without stacking their features a second time)."""
+    (xtr, ytr), (xva, yva) = train, val
     if len(xtr) == 0 or ytr.all() or (~ytr).all():
         return {"skipped": "no positives or no negatives in the probe-training set", "train": int(len(ytr))}
     best = max(l2s, key=lambda l2: np.nan_to_num(auroc(fit_logistic(xtr, ytr, l2, device).score(xva), yva), nan=-1))
     clf = fit_logistic(xtr, ytr, best, device)
-    s = clf.score(xte)
-    return {"auroc": auroc(s, yte), "ap": average_precision(s, yte), "l2": best, "train": int(len(ytr)),
-            "test": int(len(yte)), "test_positive_rate": float(yte.mean()) if len(yte) else float("nan")}
+    if groups is None:
+        return {**score(clf.score(test[0]), test[1]), "l2": best, "train": int(len(ytr))}
+    scored = {g: (clf.score(x), y) for g, (x, y) in groups.items() if len(y)}
+    s = np.concatenate([v[0] for v in scored.values()]) if scored else np.zeros(0)
+    y = np.concatenate([v[1] for v in scored.values()]) if scored else np.zeros(0, bool)
+    return {**score(s, y), "l2": best, "train": int(len(ytr)), "by_group": {g: score(*v) for g, v in scored.items()}}
 
 
 def ridge(x: np.ndarray, y: np.ndarray, l2: float = 1e-3) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

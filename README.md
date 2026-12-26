@@ -62,7 +62,11 @@ impact ball's mass are wrong; `ram` (a driven ball) is left out. The joint scene
 bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa         # configs/phase1_jepa.yaml
 bash tools/wsl/py.sh experiments/phase1_train.py --kind supervised   # the same encoder, regressing the next state
 bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints checkpoints/<jepa>.pt checkpoints/<supervised>.pt
+bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints ... --test data/rodeo_scenes/rodeo_scenes  # RODEO's scenes
 ```
+
+Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the
+same probes, still fitted on the config's train and val, on another folder of scenes.
 
 Transitions (`jepa_rbd/data/transitions.py`) are per-body tokens from pose, velocity, ground clearance and shape, with
 pair features (relative position, bounding-sphere gap) as attention bias; contact and glue labels are for the probes
@@ -73,7 +77,9 @@ frozen latents against a random encoder, the supervised model and the raw featur
 First result (2026-12-25, compute machine, `configs/phase1_jepa_v1.yaml` on `data/phase0_v1`, table in
 `results/2026-12-25_phase1_jepa_v1/probes.md`): the latent does not collapse (effective rank 61) and the JEPA leads on
 contacts (AUROC 0.864 against 0.855 supervised, 0.812 random), but trails on broken glue (0.774 against 0.903 and
-0.915). On a machine without the editable installs, set `PYTHONPATH` to both checkouts (`/mnt/c/jepa-rbd:/mnt/c/rodeo`).
+0.915). On RODEO's 92 test scenes (`results/2026-12-26_phase1_jepa_v1_rodeo_scenes/probes.md`) the JEPA ties the
+supervised model on contacts (0.797 against 0.794) and edges it on broken glue (0.769 against 0.736), but the raw
+features beat every encoder on glue there (0.896). On a machine without the editable installs, set `PYTHONPATH` to both checkouts (`/mnt/c/jepa-rbd:/mnt/c/rodeo`).
 
 ## Layout
 

@@ -8,7 +8,7 @@ from jepa_rbd.data.format import Trajectory  # noqa: E402
 from jepa_rbd.data.transitions import (ANG, DYN_DIM, PAIR_DIM, POS, STATE_DIM, VEL, Scene, Transitions, collate,  # noqa: E402
                                        lowest_points, pair_features)
 from jepa_rbd.models.jepa import JEPA, ModelConfig, Supervised, effective_rank, ema_momentum  # noqa: E402
-from jepa_rbd.probes.linear import auroc, average_precision, fit_logistic, probe_sets  # noqa: E402
+from jepa_rbd.probes.linear import auroc, average_precision, fit_logistic, probe_sets, run_probe  # noqa: E402
 
 
 def cube_traj(S=4, B=2, dt=1 / 60):
@@ -155,3 +155,15 @@ def test_probe_scores():
     x = rng.normal(size=(400, 3))
     y = x[:, 0] + 0.1 * rng.normal(size=400) > 0
     assert auroc(fit_logistic(x, y, 1e-3).score(x), y) > 0.95
+
+
+def test_run_probe_groups_match_the_whole_test_set():
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(600, 3))
+    y = x[:, 0] + 0.5 * rng.normal(size=600) > 0
+    tr, va, te = (x[:300], y[:300]), (x[300:400], y[300:400]), (x[400:], y[400:])
+    whole = run_probe(tr, va, te)
+    split = run_probe(tr, va, None, groups={"a": (x[400:450], y[400:450]), "b": (x[450:], y[450:]),
+                                            "empty": (x[:0], y[:0])})
+    assert split["auroc"] == pytest.approx(whole["auroc"]) and split["test"] == 200
+    assert set(split["by_group"]) == {"a", "b"} and split["by_group"]["a"]["test"] == 50

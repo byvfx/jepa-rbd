@@ -1,0 +1,697 @@
+{
+ "device": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+ "checkpoints": [
+  "checkpoints/2026-12-25_phase1_jepa_v1_jepa.pt",
+  "checkpoints/2026-12-25_phase1_jepa_v1_supervised.pt"
+ ],
+ "test": "data/phase0_v1/test",
+ "scenes": {
+  "train": 400,
+  "val": 100,
+  "test": 156
+ },
+ "test_families": {
+  "drop": 16,
+  "glued": 31,
+  "pile": 29,
+  "springs": 10,
+  "stack": 47,
+  "wall": 23
+ },
+ "probes": {
+  "raw": {
+   "contact": {
+    "auroc": 0.8220776120672018,
+    "ap": 0.19018010152813875,
+    "test": 171480,
+    "test_positive_rate": 0.0640716118497784,
+    "l2": 0.0001,
+    "train": 520335,
+    "by_group": {
+     "drop": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 330,
+      "test_positive_rate": 0.0
+     },
+     "glued": {
+      "auroc": 0.6026407881515138,
+      "ap": 0.014844691248352904,
+      "test": 49170,
+      "test_positive_rate": 0.009558673988204189
+     },
+     "pile": {
+      "auroc": 0.729797670646477,
+      "ap": 0.028057222798864256,
+      "test": 62985,
+      "test_positive_rate": 0.01238390092879257
+     },
+     "springs": {
+      "auroc": 0.5800408087553329,
+      "ap": 0.002605728190850644,
+      "test": 1800,
+      "test_positive_rate": 0.0016666666666666668
+     },
+     "stack": {
+      "auroc": 0.5228929221237822,
+      "ap": 0.23077594426181816,
+      "test": 17835,
+      "test_positive_rate": 0.2114381833473507
+     },
+     "wall": {
+      "auroc": 0.694050185042092,
+      "ap": 0.2871895818368448,
+      "test": 39360,
+      "test_positive_rate": 0.1514989837398374
+     }
+    }
+   },
+   "ground": {
+    "auroc": 0.9924871051573909,
+    "ap": 0.9870986208860812,
+    "test": 24165,
+    "test_positive_rate": 0.44059590316573555,
+    "l2": 0.0001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.9500499500499501,
+      "ap": 0.9818275006658086,
+      "test": 480,
+      "test_positive_rate": 0.8395833333333333
+     },
+     "glued": {
+      "auroc": 0.9801599961585947,
+      "ap": 0.967240988869129,
+      "test": 6330,
+      "test_positive_rate": 0.4315955766192733
+     },
+     "pile": {
+      "auroc": 0.988630222406984,
+      "ap": 0.9966919689385645,
+      "test": 6765,
+      "test_positive_rate": 0.8366592756836659
+     },
+     "springs": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 810,
+      "test_positive_rate": 0.0
+     },
+     "stack": {
+      "auroc": 0.9947238326679396,
+      "ap": 0.9452879509902865,
+      "test": 4815,
+      "test_positive_rate": 0.14537902388369678
+     },
+     "wall": {
+      "auroc": 0.992531261838156,
+      "ap": 0.9603160587711831,
+      "test": 4965,
+      "test_positive_rate": 0.23202416918429003
+     }
+    }
+   },
+   "glue_broken": {
+    "auroc": 0.840114340350818,
+    "ap": 0.59809168217253,
+    "test": 16695,
+    "test_positive_rate": 0.12884097035040432,
+    "l2": 0.001,
+    "train": 53205,
+    "by_group": {
+     "glued": {
+      "auroc": 0.840114340350818,
+      "ap": 0.59809168217253,
+      "test": 16695,
+      "test_positive_rate": 0.12884097035040432
+     }
+    }
+   },
+   "rest": {
+    "auroc": 0.8001240313072128,
+    "ap": 0.9259057812490877,
+    "test": 24165,
+    "test_positive_rate": 0.821767018415063,
+    "l2": 0.0001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.7727447032882754,
+      "ap": 0.8565307016911069,
+      "test": 480,
+      "test_positive_rate": 0.7625
+     },
+     "glued": {
+      "auroc": 0.7251539635752959,
+      "ap": 0.8604248562861043,
+      "test": 6330,
+      "test_positive_rate": 0.765086887835703
+     },
+     "pile": {
+      "auroc": 0.7937721019930813,
+      "ap": 0.8967387642988129,
+      "test": 6765,
+      "test_positive_rate": 0.7569844789356984
+     },
+     "springs": {
+      "auroc": 0.6918979955485643,
+      "ap": 0.4428308878983772,
+      "test": 810,
+      "test_positive_rate": 0.37160493827160496
+     },
+     "stack": {
+      "auroc": 0.6708741858137034,
+      "ap": 0.9367288151874649,
+      "test": 4815,
+      "test_positive_rate": 0.8963655244029076
+     },
+     "wall": {
+      "auroc": 0.7353974825976455,
+      "ap": 0.9917711649761918,
+      "test": 4965,
+      "test_positive_rate": 0.9891238670694864
+     }
+    }
+   }
+  },
+  "random": {
+   "contact": {
+    "auroc": 0.8118451561129091,
+    "ap": 0.17950876908010213,
+    "test": 171480,
+    "test_positive_rate": 0.0640716118497784,
+    "l2": 0.0001,
+    "train": 520335,
+    "by_group": {
+     "drop": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 330,
+      "test_positive_rate": 0.0
+     },
+     "glued": {
+      "auroc": 0.5863670321988729,
+      "ap": 0.031108381697782524,
+      "test": 49170,
+      "test_positive_rate": 0.009558673988204189
+     },
+     "pile": {
+      "auroc": 0.6521798684663406,
+      "ap": 0.021968716025165144,
+      "test": 62985,
+      "test_positive_rate": 0.01238390092879257
+     },
+     "springs": {
+      "auroc": 0.5238360230012985,
+      "ap": 0.0028244239930179035,
+      "test": 1800,
+      "test_positive_rate": 0.0016666666666666668
+     },
+     "stack": {
+      "auroc": 0.5124888414035742,
+      "ap": 0.23704305699030712,
+      "test": 17835,
+      "test_positive_rate": 0.2114381833473507
+     },
+     "wall": {
+      "auroc": 0.562491594433803,
+      "ap": 0.18063484212157271,
+      "test": 39360,
+      "test_positive_rate": 0.1514989837398374
+     }
+    }
+   },
+   "ground": {
+    "auroc": 0.9824128272009729,
+    "ap": 0.9627775257726097,
+    "test": 24165,
+    "test_positive_rate": 0.44059590316573555,
+    "l2": 0.0001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.8905932776900519,
+      "ap": 0.952248200980801,
+      "test": 480,
+      "test_positive_rate": 0.8395833333333333
+     },
+     "glued": {
+      "auroc": 0.9571359800507359,
+      "ap": 0.9121031829713051,
+      "test": 6330,
+      "test_positive_rate": 0.4315955766192733
+     },
+     "pile": {
+      "auroc": 0.9563222103193003,
+      "ap": 0.9800868925291263,
+      "test": 6765,
+      "test_positive_rate": 0.8366592756836659
+     },
+     "springs": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 810,
+      "test_positive_rate": 0.0
+     },
+     "stack": {
+      "auroc": 0.9924273563617427,
+      "ap": 0.920664082238656,
+      "test": 4815,
+      "test_positive_rate": 0.14537902388369678
+     },
+     "wall": {
+      "auroc": 0.9902244150129673,
+      "ap": 0.9447482928778995,
+      "test": 4965,
+      "test_positive_rate": 0.23202416918429003
+     }
+    }
+   },
+   "glue_broken": {
+    "auroc": 0.9152443487026527,
+    "ap": 0.7607147732691876,
+    "test": 16695,
+    "test_positive_rate": 0.12884097035040432,
+    "l2": 0.01,
+    "train": 53205,
+    "by_group": {
+     "glued": {
+      "auroc": 0.9152443487026527,
+      "ap": 0.7607147732691876,
+      "test": 16695,
+      "test_positive_rate": 0.12884097035040432
+     }
+    }
+   },
+   "rest": {
+    "auroc": 0.8777182752593331,
+    "ap": 0.9571335510926807,
+    "test": 24165,
+    "test_positive_rate": 0.821767018415063,
+    "l2": 0.001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.8298581152334388,
+      "ap": 0.9020497530247028,
+      "test": 480,
+      "test_positive_rate": 0.7625
+     },
+     "glued": {
+      "auroc": 0.843125936518309,
+      "ap": 0.9233851479715546,
+      "test": 6330,
+      "test_positive_rate": 0.765086887835703
+     },
+     "pile": {
+      "auroc": 0.9024396704376949,
+      "ap": 0.9527755131675374,
+      "test": 6765,
+      "test_positive_rate": 0.7569844789356984
+     },
+     "springs": {
+      "auroc": 0.7791644094015364,
+      "ap": 0.5931402085474812,
+      "test": 810,
+      "test_positive_rate": 0.37160493827160496
+     },
+     "stack": {
+      "auroc": 0.7137718439659672,
+      "ap": 0.9484574736458571,
+      "test": 4815,
+      "test_positive_rate": 0.8963655244029076
+     },
+     "wall": {
+      "auroc": 0.7884718357127235,
+      "ap": 0.9947162071027584,
+      "test": 4965,
+      "test_positive_rate": 0.9891238670694864
+     }
+    }
+   }
+  },
+  "jepa": {
+   "contact": {
+    "auroc": 0.8642014631680719,
+    "ap": 0.29419109501081736,
+    "test": 171480,
+    "test_positive_rate": 0.0640716118497784,
+    "l2": 0.01,
+    "train": 520335,
+    "by_group": {
+     "drop": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 330,
+      "test_positive_rate": 0.0
+     },
+     "glued": {
+      "auroc": 0.6634046485211237,
+      "ap": 0.021537690724067936,
+      "test": 49170,
+      "test_positive_rate": 0.009558673988204189
+     },
+     "pile": {
+      "auroc": 0.6876893398378809,
+      "ap": 0.022951621591866606,
+      "test": 62985,
+      "test_positive_rate": 0.01238390092879257
+     },
+     "springs": {
+      "auroc": 0.6089779261732517,
+      "ap": 0.002797009449890008,
+      "test": 1800,
+      "test_positive_rate": 0.0016666666666666668
+     },
+     "stack": {
+      "auroc": 0.6802381068745401,
+      "ap": 0.3481276591666022,
+      "test": 17835,
+      "test_positive_rate": 0.2114381833473507
+     },
+     "wall": {
+      "auroc": 0.7441734132850696,
+      "ap": 0.3132069995117817,
+      "test": 39360,
+      "test_positive_rate": 0.1514989837398374
+     }
+    }
+   },
+   "ground": {
+    "auroc": 0.9358844083826159,
+    "ap": 0.9081168132160726,
+    "test": 24165,
+    "test_positive_rate": 0.44059590316573555,
+    "l2": 0.001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.8849859817601753,
+      "ap": 0.9511968911552862,
+      "test": 480,
+      "test_positive_rate": 0.8395833333333333
+     },
+     "glued": {
+      "auroc": 0.8689730833055944,
+      "ap": 0.8186730611802812,
+      "test": 6330,
+      "test_positive_rate": 0.4315955766192733
+     },
+     "pile": {
+      "auroc": 0.8908149593079961,
+      "ap": 0.9604701080794938,
+      "test": 6765,
+      "test_positive_rate": 0.8366592756836659
+     },
+     "springs": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 810,
+      "test_positive_rate": 0.0
+     },
+     "stack": {
+      "auroc": 0.9543079326505814,
+      "ap": 0.7116452971383602,
+      "test": 4815,
+      "test_positive_rate": 0.14537902388369678
+     },
+     "wall": {
+      "auroc": 0.8410563641926742,
+      "ap": 0.5539374753927889,
+      "test": 4965,
+      "test_positive_rate": 0.23202416918429003
+     }
+    }
+   },
+   "glue_broken": {
+    "auroc": 0.774036329713864,
+    "ap": 0.6712302828945986,
+    "test": 16695,
+    "test_positive_rate": 0.12884097035040432,
+    "l2": 0.0001,
+    "train": 53205,
+    "by_group": {
+     "glued": {
+      "auroc": 0.774036329713864,
+      "ap": 0.6712302828945986,
+      "test": 16695,
+      "test_positive_rate": 0.12884097035040432
+     }
+    }
+   },
+   "rest": {
+    "auroc": 0.872308142864255,
+    "ap": 0.9633870633748908,
+    "test": 24165,
+    "test_positive_rate": 0.821767018415063,
+    "l2": 0.001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.8370721886683923,
+      "ap": 0.9179856138086508,
+      "test": 480,
+      "test_positive_rate": 0.7625
+     },
+     "glued": {
+      "auroc": 0.8490652209020264,
+      "ap": 0.9367058756637691,
+      "test": 6330,
+      "test_positive_rate": 0.765086887835703
+     },
+     "pile": {
+      "auroc": 0.8466724488782652,
+      "ap": 0.926481105285676,
+      "test": 6765,
+      "test_positive_rate": 0.7569844789356984
+     },
+     "springs": {
+      "auroc": 0.7364384598815996,
+      "ap": 0.6648870076793724,
+      "test": 810,
+      "test_positive_rate": 0.37160493827160496
+     },
+     "stack": {
+      "auroc": 0.7268243623484225,
+      "ap": 0.9417634834687343,
+      "test": 4815,
+      "test_positive_rate": 0.8963655244029076
+     },
+     "wall": {
+      "auroc": 0.9106163789527667,
+      "ap": 0.9987961298134406,
+      "test": 4965,
+      "test_positive_rate": 0.9891238670694864
+     }
+    }
+   }
+  },
+  "supervised": {
+   "contact": {
+    "auroc": 0.85458551117879,
+    "ap": 0.2742632240471633,
+    "test": 171480,
+    "test_positive_rate": 0.0640716118497784,
+    "l2": 0.0001,
+    "train": 520335,
+    "by_group": {
+     "drop": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 330,
+      "test_positive_rate": 0.0
+     },
+     "glued": {
+      "auroc": 0.49064922014941675,
+      "ap": 0.02613406031611861,
+      "test": 49170,
+      "test_positive_rate": 0.009558673988204189
+     },
+     "pile": {
+      "auroc": 0.665722188215557,
+      "ap": 0.021888458575568943,
+      "test": 62985,
+      "test_positive_rate": 0.01238390092879257
+     },
+     "springs": {
+      "auroc": 0.794843257280653,
+      "ap": 0.006811953697141507,
+      "test": 1800,
+      "test_positive_rate": 0.0016666666666666668
+     },
+     "stack": {
+      "auroc": 0.7801687493532615,
+      "ap": 0.4561177578824319,
+      "test": 17835,
+      "test_positive_rate": 0.2114381833473507
+     },
+     "wall": {
+      "auroc": 0.6626406752771835,
+      "ap": 0.23335872342850977,
+      "test": 39360,
+      "test_positive_rate": 0.1514989837398374
+     }
+    }
+   },
+   "ground": {
+    "auroc": 0.9926643071509745,
+    "ap": 0.9868055461541138,
+    "test": 24165,
+    "test_positive_rate": 0.44059590316573555,
+    "l2": 0.0001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.9816312719538526,
+      "ap": 0.9892195623517005,
+      "test": 480,
+      "test_positive_rate": 0.8395833333333333
+     },
+     "glued": {
+      "auroc": 0.9808685604577784,
+      "ap": 0.9682620185535842,
+      "test": 6330,
+      "test_positive_rate": 0.4315955766192733
+     },
+     "pile": {
+      "auroc": 0.9836985753801385,
+      "ap": 0.9941318711510886,
+      "test": 6765,
+      "test_positive_rate": 0.8366592756836659
+     },
+     "springs": {
+      "auroc": NaN,
+      "ap": NaN,
+      "test": 810,
+      "test_positive_rate": 0.0
+     },
+     "stack": {
+      "auroc": 0.9945821905919111,
+      "ap": 0.9394116399633201,
+      "test": 4815,
+      "test_positive_rate": 0.14537902388369678
+     },
+     "wall": {
+      "auroc": 0.9907377812017367,
+      "ap": 0.9444045130308818,
+      "test": 4965,
+      "test_positive_rate": 0.23202416918429003
+     }
+    }
+   },
+   "glue_broken": {
+    "auroc": 0.9026106004370776,
+    "ap": 0.724394723384387,
+    "test": 16695,
+    "test_positive_rate": 0.12884097035040432,
+    "l2": 0.001,
+    "train": 53205,
+    "by_group": {
+     "glued": {
+      "auroc": 0.9026106004370776,
+      "ap": 0.724394723384387,
+      "test": 16695,
+      "test_positive_rate": 0.12884097035040432
+     }
+    }
+   },
+   "rest": {
+    "auroc": 0.8886683682611833,
+    "ap": 0.963520779733209,
+    "test": 24165,
+    "test_positive_rate": 0.821767018415063,
+    "l2": 0.0001,
+    "train": 67290,
+    "by_group": {
+     "drop": {
+      "auroc": 0.8802847282139775,
+      "ap": 0.9326956343802846,
+      "test": 480,
+      "test_positive_rate": 0.7625
+     },
+     "glued": {
+      "auroc": 0.8466590692186575,
+      "ap": 0.93562299326343,
+      "test": 6330,
+      "test_positive_rate": 0.765086887835703
+     },
+     "pile": {
+      "auroc": 0.9211632032787088,
+      "ap": 0.9623707659360086,
+      "test": 6765,
+      "test_positive_rate": 0.7569844789356984
+     },
+     "springs": {
+      "auroc": 0.8735648689045683,
+      "ap": 0.7449902073878564,
+      "test": 810,
+      "test_positive_rate": 0.37160493827160496
+     },
+     "stack": {
+      "auroc": 0.694514608456951,
+      "ap": 0.9415875791407083,
+      "test": 4815,
+      "test_positive_rate": 0.8963655244029076
+     },
+     "wall": {
+      "auroc": 0.7756284078825313,
+      "ap": 0.9940906878594151,
+      "test": 4965,
+      "test_positive_rate": 0.9891238670694864
+     }
+    }
+   }
+  }
+ },
+ "erank": {
+  "raw": 18.684972763061523,
+  "random": 39.89476013183594,
+  "jepa": 73.1391372680664,
+  "supervised": 51.555477142333984
+ },
+ "next_position_mm": {
+  "constant_velocity": 0.43558499217033386,
+  "supervised": 1.5984039306640625,
+  "jepa_target_decode": 2.9933285912396905,
+  "jepa_predicted": 2.9377495625510255
+ },
+ "next_position_mm_by_family": {
+  "drop": {
+   "constant_velocity": 0.7031674385070801,
+   "supervised": 2.373824119567871,
+   "jepa_target_decode": 3.5503028570987216,
+   "jepa_predicted": 3.5327096246789287
+  },
+  "glued": {
+   "constant_velocity": 0.4989857077598572,
+   "supervised": 1.5923657417297363,
+   "jepa_target_decode": 2.743860719675303,
+   "jepa_predicted": 2.7011784004403303
+  },
+  "pile": {
+   "constant_velocity": 0.6529822945594788,
+   "supervised": 2.2594666481018066,
+   "jepa_target_decode": 3.660777079183099,
+   "jepa_predicted": 3.56653710944223
+  },
+  "springs": {
+   "constant_velocity": 1.0603388547897339,
+   "supervised": 4.343998908996582,
+   "jepa_target_decode": 8.16949842165074,
+   "jepa_predicted": 8.265521306065748
+  },
+  "stack": {
+   "constant_velocity": 0.2154402732849121,
+   "supervised": 0.9846940040588379,
+   "jepa_target_decode": 2.166267624460101,
+   "jepa_predicted": 2.163380983840723
+  },
+  "wall": {
+   "constant_velocity": 0.14424316585063934,
+   "supervised": 0.7776616811752319,
+   "jepa_target_decode": 2.3057346236392564,
+   "jepa_predicted": 2.206884802402685
+  }
+ }
+}

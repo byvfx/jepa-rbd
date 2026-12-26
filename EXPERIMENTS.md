@@ -85,3 +85,17 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   and hard/soft variants start alike but end 0.08–1.8 m apart (e.g. `glass_drop` 22 breaks vs `glass_hold` 0), so the
   check now compares every frame; none of the 92 are duplicates.
 - Masses come from density 1000 throughout (wrong for the slab weight and the impact ball). Not probed yet.
+
+## 2026-12-26 · Phase 1 · Probes on RODEO's test scenes, scores by family
+- Laptop (RTX 4000 Ada), `configs/phase1_jepa_v1.yaml`, the 2026-12-25 checkpoints, probes fitted on v1 (400 train,
+  100 val scenes, every 8th frame) and scored on the 92 scenes in `data/rodeo_scenes/rodeo_scenes` (`--test`). Results
+  in `results/2026-12-26_phase1_jepa_v1_rodeo_scenes/`. A rerun on the v1 test split on the laptop
+  (`results/2026-12-26_phase1_probes_v1_laptop/`) gives the compute machine's AUROCs and next-position errors exactly.
+  Effective rank now uses a random 20k body rows rather than the first 20k (JEPA 71.8 → 73.1 on v1 test).
+- RODEO scenes, AUROC: contact JEPA 0.797, supervised 0.794, random 0.769, raw 0.685. Broken glue (61% of bonds
+  broken) JEPA 0.769, supervised 0.736, random 0.721, raw 0.896. Ground and rest: the JEPA is lowest (0.857, 0.727).
+  The proposed gate passes here by thin margins (contact by 0.003), while the raw features win glue outright.
+- Within a family scores are much lower than pooled: v1 test contact pooled 0.864, per family 0.49–0.78 for every
+  representation. Pooled AUROC partly rewards telling families apart (stacks touch, drops don't).
+- Next position, one frame: everything trails constant velocity (0.81 mm; supervised 3.7, JEPA 6.0), worst on joints
+  and springs. Most RODEO families are 1–3 scenes, too few to read alone.
