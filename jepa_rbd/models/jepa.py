@@ -149,7 +149,7 @@ class JEPA(nn.Module):
             z1 = self.target(batch["x1"], batch["pair1"], mask)
         err = F.smooth_l1_loss(pred, z1, reduction="none").mean(-1)
         loss = (err * mask).sum() / mask.sum()
-        stats = {"latent_loss": float(loss)}
+        stats = {"latent_loss": float(loss.detach())}
         if self.cfg.vicreg_weight > 0:
             reg = vicreg_terms(masked_tokens(z0, mask))
             loss = loss + self.cfg.vicreg_weight * reg
@@ -185,7 +185,7 @@ class Supervised(nn.Module):
         out = self.head(self.predictor(z0, batch["action"], batch["pair0"], mask))
         err = ((out - batch["target"]) ** 2).mean(-1)
         loss = (err * mask).sum() / mask.sum()
-        return loss, {"dyn_loss": float(loss), **latent_stats(z0, mask, "z")}
+        return loss, {"dyn_loss": float(loss.detach()), **latent_stats(z0, mask, "z")}
 
     def latents(self, x, pair, mask):
         return self.encoder(x, pair, mask)
