@@ -67,7 +67,7 @@ bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints ... --test data/
 
 Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the
 same probes, still fitted on the config's train and val, on another folder of scenes. `experiments/phase1_videos.py`
-(`configs/phase1_videos_rodeo.yaml`) renders each scene with its labels beside what the probes read from the JEPA.
+(`configs/phase1_videos_rodeo.yaml`, or `configs/phase1_videos_rodeo_v2.yaml` for the v2 model) renders each scene with its labels beside what the probes read from the JEPA.
 
 Transitions (`jepa_rbd/data/transitions.py`) are per-body tokens from pose, velocity, ground clearance and shape, with
 pair features (relative position, bounding-sphere gap) as attention bias; contact and glue labels are for the probes
@@ -80,7 +80,14 @@ First result (2026-12-25, compute machine, `configs/phase1_jepa_v1.yaml` on `dat
 contacts (AUROC 0.864 against 0.855 supervised, 0.812 random), but trails on broken glue (0.774 against 0.903 and
 0.915). On RODEO's 92 test scenes (`results/2026-12-26_phase1_jepa_v1_rodeo_scenes/probes.md`) the JEPA ties the
 supervised model on contacts (0.797 against 0.794) and edges it on broken glue (0.769 against 0.736), but the raw
-features beat every encoder on glue there (0.896). On a machine without the editable installs, set `PYTHONPATH` to both checkouts (`/mnt/c/jepa-rbd:/mnt/c/rodeo`).
+features beat every encoder on glue there (0.896).
+
+On v2 (2026-12-28, `configs/phase1_jepa.yaml`, `results/2026-12-28_phase1_jepa/probes.md`, 431 breaking train
+trajectories against about 190 in v1) the gate still fails on its own test split: the JEPA leads on contacts (0.830
+against 0.824 supervised) but is last on broken glue (0.713 against 0.803 supervised, 0.794 random, 0.813 raw). On
+RODEO's scenes (`results/2026-12-28_phase1_jepa_rodeo_scenes_laptop/probes.md`) it passes: contact 0.825 against
+0.792, glue 0.890 against 0.733, level with the raw features (0.891). Next position one frame ahead trails constant
+velocity everywhere. On a machine without the editable installs, set `PYTHONPATH` to both checkouts (`/mnt/c/jepa-rbd:/mnt/c/rodeo`).
 
 ## Layout
 

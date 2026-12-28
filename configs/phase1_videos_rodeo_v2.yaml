@@ -1,0 +1,8 @@
+# Phase 1 videos on v2: RODEO's test scenes, truth beside what linear probes read from the v2 JEPA's frozen latents.
+#   tools/wsl/py.sh experiments/phase1_videos.py --config configs/phase1_videos_rodeo_v2.yaml
+# Same as phase1_videos_rodeo.yaml, with the probes fitted on v2 train/val and the checkpoint trained on v2 (2026-12-28).
+name: phase1_videos_rodeo_v2
+base: configs/phase1_jepa.yaml
+checkpoint: checkpoints/2026-12-28_phase1_jepa_jepa.pt
+scenes: data/rodeo_scenes/rodeo_scenes
+size: [1440, 600]              # both panels together

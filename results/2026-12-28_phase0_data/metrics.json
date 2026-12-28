@@ -1,0 +1,309 @@
+{
+ "name": "phase0_data",
+ "dataset": "/mnt/c/jepa-rbd/data/phase0_v2",
+ "rodeo_commit": "552cfd9",
+ "config": {
+  "name": "phase0_data",
+  "dataset": "data/phase0_v2",
+  "rollout": {
+   "fps": 120,
+   "stride": 2,
+   "seconds": 2.0,
+   "worlds_per_batch": 1,
+   "stack_max": 12,
+   "pile_max": 30,
+   "pile_layers_max": 3,
+   "constraint_fraction": 0.4,
+   "glue_strength": [
+    3162.3,
+    100000.0
+   ],
+   "glue_unbreakable": 0.25,
+   "kicks": [
+    0,
+    3
+   ],
+   "kick_speed": [
+    0.3,
+    3.0
+   ],
+   "kick_spin": 0.5,
+   "solver": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   }
+  },
+  "splits": {
+   "train": [
+    0,
+    3000
+   ],
+   "val": [
+    1000000,
+    1000200
+   ],
+   "test": [
+    2000000,
+    2000200
+   ]
+  },
+  "houdini": {
+   "bridge_wall": {
+    "dir": "results/2026-12-14_phase4_bridge/wall",
+    "rollouts": [
+     "rollout.npz"
+    ]
+   },
+   "glue_wall_ab": {
+    "dir": "results/2026-12-19_phase4_bullet_ab",
+    "scenes": [
+     "../2026-12-14_phase4_bridge/wall/scene.npz"
+    ],
+    "rollouts": [
+     "rodeo/*.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_stack": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/stack",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_chain": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/chain",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_rubble": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/rubble",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "pile200": {
+    "dir": "results/2026-12-21_phase4_large_piles/pile200",
+    "rollouts": [
+     "*.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "tube": {
+    "dir": "results/2026-12-20_phase4_tube",
+    "rollouts": [
+     "glue_*.npz",
+     "growth_*.npz"
+    ]
+   },
+   "tube195": {
+    "dir": "results/2026-12-21_phase4_bending/tube195",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_still": {
+    "dir": "results/2026-12-21_phase4_scaffolding/still",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_kick": {
+    "dir": "results/2026-12-21_phase4_scaffolding/kick",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_hit": {
+    "dir": "results/2026-12-21_phase4_scaffolding/hit",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_snap": {
+    "dir": "results/2026-12-21_phase4_scaffolding/snap",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   }
+  },
+  "houdini_scenes": [
+   "scene.npz",
+   "scene_pieces.npz",
+   "scene_v003.npz",
+   "scene_v002.npz"
+  ],
+  "contact_radius": 0.002
+ },
+ "splits": {
+  "test": {
+   "trajectories": 200,
+   "families": {
+    "glued": 63,
+    "stack": 43,
+    "drop": 20,
+    "pile": 31,
+    "springs": 18,
+    "wall": 25
+   },
+   "bodies": {
+    "mean": 10.865,
+    "max": 33
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 146,
+   "kicks": 273,
+   "with_constraints": 81,
+   "with_breaks": 28,
+   "contacts_per_frame_mean": 9.854421487603306,
+   "megabytes": 34.343515,
+   "seconds_per_trajectory": 247.55215564643473,
+   "failed": 0,
+   "tried": 200
+  },
+  "train": {
+   "trajectories": 2992,
+   "families": {
+    "stack": 709,
+    "drop": 262,
+    "glued": 877,
+    "wall": 299,
+    "pile": 554,
+    "springs": 291
+   },
+   "bodies": {
+    "mean": 11.427139037433156,
+    "max": 33
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 2238,
+   "kicks": 4500,
+   "with_constraints": 1168,
+   "with_breaks": 431,
+   "contacts_per_frame_mean": 10.31618475714854,
+   "megabytes": 515.394694,
+   "seconds_per_trajectory": 469.89856339165584,
+   "failed": 8,
+   "tried": 3000
+  },
+  "val": {
+   "trajectories": 200,
+   "families": {
+    "stack": 52,
+    "springs": 13,
+    "drop": 21,
+    "pile": 37,
+    "glued": 58,
+    "wall": 19
+   },
+   "bodies": {
+    "mean": 10.805,
+    "max": 33
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 144,
+   "kicks": 302,
+   "with_constraints": 71,
+   "with_breaks": 23,
+   "contacts_per_frame_mean": 9.767190082644628,
+   "megabytes": 33.523749,
+   "seconds_per_trajectory": 295.78985001596664,
+   "failed": 0,
+   "tried": 200
+  }
+ },
+ "failed": [
+  {
+   "seed": 364,
+   "kind": "glued_stand",
+   "status": "left its cell at step 203",
+   "split": "train",
+   "seconds": 1645.9414570600202,
+   "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+  },
+  {
+   "seed": 1104,
+   "kind": "glued_stand",
+   "status": "left its cell at step 238",
+   "split": "train",
+   "seconds": 471.14800227499654,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 1673,
+   "kind": "glued_stand",
+   "status": "left its cell at step 111",
+   "split": "train",
+   "seconds": 712.0886999919894,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 1985,
+   "kind": "glued_stand",
+   "status": "left its cell at step 143",
+   "split": "train",
+   "seconds": 1128.4229289570067,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 1884,
+   "kind": "glued_stand",
+   "status": "left its cell at step 157",
+   "split": "train",
+   "seconds": 1497.586789221008,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 2270,
+   "kind": "glued_stand",
+   "status": "left its cell at step 205",
+   "split": "train",
+   "seconds": 1785.0564713369968,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 479,
+   "kind": "glued_stand",
+   "status": "left its cell at step 226",
+   "split": "train",
+   "seconds": 1139.735491471998,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 2743,
+   "kind": "glued_stand",
+   "status": "left its cell at step 104",
+   "split": "train",
+   "seconds": 336.56950792099815,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  }
+ ],
+ "gpus": [
+  "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+ ]
+}

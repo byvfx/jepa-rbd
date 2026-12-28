@@ -110,3 +110,46 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - Per-scene medians (AUROC / F1 top-k): broken glue 0.76 / 0.73, rest 0.75 / 0.82, contact 0.70 / 0.04. Contacts are
   0.2–2% of pairs in glued and pile scenes, so an AUROC of 0.66–0.78 finds almost none; stacks and the wall are better
   (0.93–0.95, F1 0.36–0.57). glass_drop contacts are below chance (0.20).
+
+## 2026-12-28 · Phase 0 · v2 dataset complete
+- Compute machine (RTX 4070 Ti SUPER, i9-14900K) for most of it, plus 519 train trajectories from the laptop (RTX 4000
+  Ada), `configs/phase0_data.yaml`, RODEO `552cfd9` (`../rodeo-jepa` on compute). 3,392 of 3,400 trajectories: train
+  2,992, val 200, test 200; 565 MB. Summary in `results/2026-12-28_phase0_data/metrics.json`.
+- Breaks: 431 train, 23 val, 28 test trajectories (the 2026-12-22 count predicted about 367 / 23 / 28; v1 had about 190
+  in train). 1,168 train trajectories have constraints. The 8 failures are all `glued_stand` seeds whose pieces left the
+  solver's cell (steps 104–238); they are left out.
+- Generation ran Dec 25–28: 8 workers on compute (about 50 trajectories an hour together), then the missing seeds with
+  one worker (about 100 an hour alone). One worker crashed 8 times: a CUDA illegal memory access once, then Triton
+  failing to compile RODEO's `query_contacts` kernel in a different compiler pass each time; no seed failed twice. A
+  restart loop (`--jobs 1`, rerun until a clean exit) finished it. The probe run below also died there with heap
+  corruption (`malloc_consolidate(): invalid chunk size`). Random failures in compilers and allocators on a 14900K
+  fit Raptor Lake instability; not confirmed.
+
+## 2026-12-28 · Phase 1 · JEPA and supervised baseline on v2, probe gate
+- Compute machine (RTX 4070 Ti SUPER), `configs/phase1_jepa.yaml`, `data/phase0_v2`: 2,992 train scenes (359,040
+  transitions), 200 val. Same model and training as v1: 1.64 M parameters, 20k steps, batch 64, seed 0. JEPA 548 s,
+  supervised 332 s. Probes: 400 train, 100 val scenes (every 8th frame), scored on the 200 v2 test scenes
+  (`results/2026-12-28_phase1_jepa/`) and on RODEO's 92 scenes (`results/2026-12-28_phase1_jepa_rodeo_scenes_laptop/`).
+- The v2 test probes, rerun on the laptop with the same checkpoints and data (`results/2026-12-28_phase1_jepa_laptop/`),
+  give an identical `probes.md`, so the compute machine's crashes did not change these numbers. The RODEO-scene probe
+  crashed on compute and was run on the laptop only.
+- No collapse: JEPA effective rank 73.3 on v2 test (supervised 53.3, random 39.2).
+- v2 test, AUROC: contact JEPA 0.830, supervised 0.824, random 0.791, raw 0.799. Broken glue JEPA 0.713, supervised
+  0.803, random 0.794, raw 0.813: the JEPA is last, and lower than on v1 (0.774). The proposed gate fails again on glue.
+  Ground and rest: JEPA 0.915 and 0.862, below supervised (0.989, 0.898).
+- RODEO scenes, AUROC: contact JEPA 0.825, supervised 0.792, random 0.785, raw 0.692. Broken glue JEPA 0.890,
+  supervised 0.733, random 0.805, raw 0.891. The gate passes here, with the JEPA level with the raw features on glue.
+  So the JEPA reads glue state better on unseen RODEO scenes than on its own test split; I have no explanation yet.
+- Per family the contact scores are low for everyone: v2 test 0.49–0.78, except supervised on springs (0.94). Next
+  position, one frame: constant velocity 0.50 mm, supervised 1.74, JEPA 3.54 (RODEO scenes 0.81 / 3.60 / 6.28).
+
+## 2026-12-28 · Phase 1 · Videos: v2 JEPA probes on RODEO's test scenes
+- Laptop (RTX 4000 Ada), `configs/phase1_videos_rodeo_v2.yaml` (v2 checkpoint, probes fitted on v2 train/val): 92 mp4s,
+  1,301 s, local only. Per-scene scores in `results/2026-12-28_phase1_videos_rodeo_v2/metrics.json`; its `f1_v1_cut`
+  is now the v2 val best-F1 cut.
+- Per-scene medians (AUROC / F1 top-k), v1 model in brackets: broken glue 0.76 / 0.64 (0.76 / 0.73), rest 0.77 / 0.82
+  (0.75 / 0.82), contact 0.72 / 0.01 (0.70 / 0.04). Pooled glue AUROC is 0.890 but the per-scene median 0.76: pooling
+  rewards ranking whole scenes, not bonds within one.
+- Worst scenes: contact glass_drop 0.15, wall_hold 0.30, chain_hard 0.35; glue slab_break_s8 0.36, glass_drop 0.48;
+  rest cone_motor 0.36, cone_free 0.44. Below chance: contact 5 of 87 scenes, glue 2 of 46, rest 5 of 90. Best: wall
+  breaks for glue (0.88–0.91), stacks and beams for contact (0.94–0.99).
