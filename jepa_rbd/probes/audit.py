@@ -5,6 +5,9 @@ scoring of phase1_probes.py and phase1_gate_check.py with the readout as an argu
 latents gives those scripts' numbers again. `bootstrap`, `summary` and `difference` put the gate check's scene
 bootstrap (`jepa_rbd.probes.gate`) into one place for any two things scored on the same scenes.
 
+Looking ahead. `ahead_sets` labels a bond that is still intact by whether it is broken k frames later, and
+`encode_predicted` gives the predictor's output for a frame, the only place a model sees the frame's action.
+
 How close the training tasks are to doing nothing. `copy_errors`: the JEPA predictor's error against the next frame's
 target latent, beside the error of repeating the current frame's target latent and of the predictor with the action
 zeroed. `no_change_errors`: the supervised model's error beside predicting no change, by feature group. Both return
@@ -17,9 +20,9 @@ from collections import defaultdict
 import numpy as np
 import torch
 
-from ..data.transitions import REST_SPEED, VEL, Scene
+from ..data.transitions import REST_SPEED, VEL, Scene, pair_features
 from .gate import interval, per_scene, pooled, verdict, within
-from .linear import READOUTS, encode_frames, fit_probe, probe_sets
+from .linear import READOUTS, encode_frames, fit_probe, probe_sets, sym
 
 METRICS = (pooled, within, per_scene)
 FEATURE_GROUPS = {"position": slice(0, 3), "A": slice(3, 12), "v": slice(12, 15), "w": slice(15, 18)}   # of DYN_DIM
@@ -59,11 +62,55 @@ def score_scenes(latents, clf: dict, scenes: list[Scene], frames: list[list[int]
                 for p, parts in by_probe.items()} for r, by_probe in got.items()}
 
 
-def bootstrap(wins: list, counts: np.ndarray) -> dict:
+@torch.no_grad()
+def encode_predicted(model, scenes: list[Scene], frames: list[list[int]], device="cpu", batch=64) -> list[dict]:
+    """As `encode_frames`, for the predictor's output at each frame: the model's encoder latents and the frame's action
+    through its predictor. For a JEPA that is the predicted target latent of the next frame; for the supervised model,
+    the tokens its next-state head reads."""
+    out = []
+    for s, fs in zip(scenes, frames):
+        got = {}
+        for k in range(0, len(fs), batch):
+            chunk = fs[k:k + batch]
+            x = torch.from_numpy(s.x[chunk]).to(device)
+            action = torch.from_numpy(s.action[chunk]).to(device)
+            pair = torch.from_numpy(np.stack([pair_features(s.p[f], s.radius) for f in chunk])).to(device)
+            mask = torch.ones(x.shape[:2], dtype=torch.bool, device=device)
+            z = model.predictor(model.encoder(x, pair, mask), action, pair, mask)
+            for f, zf in zip(chunk, z.float().cpu().numpy()):
+                got[f] = zf
+        out.append(got)
+    return out
+
+
+def ahead_sets(scenes: list[Scene], frames: list[list[int]], z: list[dict], horizons, readout=sym):
+    """Will this bond break? (features (n,·), {k: labels (n,)}, scene index (n,)): one row per body–body bond of a glued
+    scene that is still intact at a frame, labelled for each horizon k by whether it is broken k frames later. Every
+    frame must have a frame k later."""
+    xs, ys, idx = [], {k: [] for k in horizons}, []
+    for i, (s, fs, zs) in enumerate(zip(scenes, frames, z)):
+        if s.constraint_active is None or s.meta.get("family") != "glued":
+            continue
+        pairs = s.constraint_b >= 0
+        a, b, active = s.constraint_a[pairs], s.constraint_b[pairs], s.constraint_active[:, pairs]
+        for f in fs:
+            keep = active[f]
+            if keep.any():
+                xs.append(readout(zs[f][a[keep]], zs[f][b[keep]]))
+                idx.append(np.full(int(keep.sum()), i))
+                for k in horizons:
+                    ys[k].append(~active[f + k, keep])
+    if not xs:
+        return np.zeros((0, 1)), {k: np.zeros(0, bool) for k in horizons}, np.zeros(0, int)
+    return np.concatenate(xs), {k: np.concatenate(v) for k, v in ys.items()}, np.concatenate(idx)
+
+
+def bootstrap(wins: list, counts: np.ndarray, weight: np.ndarray | None = None) -> dict:
     """{metric: (value on the scenes as they are, (r,) values under each row of `counts`)}, each the mean over `wins`
-    (one `win_matrix` result per training seed). Metrics: pooled, within, per_scene."""
-    one = np.ones((1, counts.shape[1]))
-    return {f.__name__: (float(np.mean([f(w, one)[0] for w in wins])), np.mean([f(w, counts) for w in wins], 0))
+    (one `win_matrix` result per training seed). Metrics: pooled, within, per_scene. `weight` (n,) of 0 and 1 keeps a
+    subset of the scenes, in the value and in every resample."""
+    one = np.ones((1, counts.shape[1])) if weight is None else np.asarray(weight, float)[None]
+    return {f.__name__: (float(np.mean([f(w, one)[0] for w in wins])), np.mean([f(w, counts * one) for w in wins], 0))
             for f in METRICS}
 
 

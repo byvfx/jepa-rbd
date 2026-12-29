@@ -41,6 +41,13 @@ def scene_counts(n: int, replicates: int, seed: int) -> np.ndarray:
     return np.random.default_rng(seed).multinomial(n, np.full(n, 1.0 / n), size=replicates).astype(float)
 
 
+def cluster_counts(cluster: np.ndarray, replicates: int, seed: int) -> np.ndarray:
+    """(replicates, n) counts for n items resampled by cluster: the clusters are drawn with replacement and every item
+    takes its cluster's count. For runs that are variants of one scene, which are not independent of each other."""
+    names, of = np.unique(cluster, return_inverse=True)
+    return scene_counts(len(names), replicates, seed)[:, of]
+
+
 def _ratio(a, b):
     return np.divide(a, b, out=np.full(np.shape(a), np.nan), where=np.asarray(b) > 0)
 

@@ -78,6 +78,7 @@ bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints ... --test data/
 bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa --seed 1 # another training seed, outputs named _seed1
 bash tools/wsl/py.sh experiments/phase1_gate_check.py                # configs/phase1_gate_check.yaml: 3 seeds, error bars
 bash tools/wsl/py.sh experiments/phase1_audit.py                     # configs/phase1_audit.yaml: readouts, depth, copy baselines
+bash tools/wsl/py.sh experiments/phase1_open_questions.py            # configs/phase1_open_questions.yaml: Houdini split, before the break, probe data
 ```
 
 Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the

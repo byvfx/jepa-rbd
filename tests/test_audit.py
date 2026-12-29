@@ -6,9 +6,9 @@ torch = pytest.importorskip("torch")
 
 from jepa_rbd.data.transitions import DYN_DIM, Scene, Transitions, collate  # noqa: E402
 from jepa_rbd.models.jepa import JEPA, ModelConfig, Supervised  # noqa: E402
-from jepa_rbd.probes.audit import (FEATURE_GROUPS, bootstrap, copy_errors, difference, fit_probes,  # noqa: E402
-                                   no_change_errors, ratio, score_scenes, summary)
-from jepa_rbd.probes.gate import per_scene, scene_counts, win_matrix, within  # noqa: E402
+from jepa_rbd.probes.audit import (FEATURE_GROUPS, ahead_sets, bootstrap, copy_errors, difference,  # noqa: E402
+                                   encode_predicted, fit_probes, no_change_errors, ratio, score_scenes, summary)
+from jepa_rbd.probes.gate import cluster_counts, per_scene, scene_counts, win_matrix, within  # noqa: E402
 from jepa_rbd.probes.linear import READOUTS, Logistic, auroc, encode_frames, probe_sets, sym  # noqa: E402
 from test_gate import scored  # noqa: E402
 from test_phase1 import cube_traj, small_batch  # noqa: E402
@@ -148,3 +148,52 @@ def test_ratio_with_interval():
     num, den = np.array([1.0, 2.0, 3.0]), np.array([2.0, 4.0, 6.0])
     r = ratio(num, den, scene_counts(3, 100, seed=0))
     assert r["value"] == pytest.approx(0.5) and r["ci95"] == pytest.approx([0.5, 0.5])
+
+
+def test_cluster_counts_move_a_scenes_runs_together():
+    cluster = np.array(["wall", "tube", "wall", "pile", "wall"])
+    c = cluster_counts(cluster, 300, seed=0)
+    assert c.shape == (300, 5)
+    np.testing.assert_array_equal(c[:, 0], c[:, 2])
+    np.testing.assert_array_equal(c[:, 0], c[:, 4])
+    np.testing.assert_array_equal(c[:, [0, 1, 3]].sum(1), np.full(300, 3.0))     # three clusters drawn each time
+    assert (c[:, 0] != c[:, 1]).any()
+
+
+def test_ahead_sets_label_intact_bonds_by_what_comes():
+    s = Scene.from_trajectory(cube_traj())                                       # the bond is intact at frames 0, 1 only
+    z = [{f: s.x[f] for f in range(4)}]
+    x, y, idx = ahead_sets([s], [[0, 1]], z, horizons=(1, 2))
+    assert y[1].tolist() == [False, True] and y[2].tolist() == [True, True] and idx.tolist() == [0, 0]
+    np.testing.assert_array_equal(x[1], sym(s.x[1, 0], s.x[1, 1]))
+    x, y, idx = ahead_sets([s], [[0, 1, 2]], z, horizons=(1,))                   # at frame 2 it is already broken
+    assert len(x) == 2
+    with pytest.raises(IndexError):
+        ahead_sets([s], [[1]], z, horizons=(3,))
+    s.meta = {"family": "stack"}
+    assert len(ahead_sets([s], [[0, 1]], z, horizons=(1,))[0]) == 0
+
+
+def test_encode_predicted_sees_the_action():
+    torch.manual_seed(0)
+    model = JEPA(ModelConfig(dim=16, depth=1, heads=4, predictor_depth=1)).eval()
+    s = Scene.from_trajectory(cube_traj())                                       # body 0 is kicked at frame 1
+    got = encode_predicted(model, [s], [[0, 1, 2]])[0]
+    b = collate([Transitions([s])[1]])
+    with torch.no_grad():
+        z0 = model.encoder(b["x0"], b["pair0"], b["mask"])
+        want = model.predictor(z0, b["action"], b["pair0"], b["mask"])[0]
+        blind = model.predictor(z0, torch.zeros_like(b["action"]), b["pair0"], b["mask"])[0]
+    np.testing.assert_allclose(got[1], want.numpy(), atol=1e-5)
+    assert np.abs(got[1] - blind.numpy()).max() > 1e-4
+    assert sorted(got) == [0, 1, 2] and got[0].shape == (2, 16)
+
+
+def test_bootstrap_weight_keeps_a_subset_of_scenes():
+    score, label, scene = scored()
+    wins, counts = [win_matrix(score, label, scene, 6)], scene_counts(6, 50, seed=0)
+    keep = np.array([0, 1, 1, 0, 0, 1])
+    part = np.isin(scene, [1, 2, 5])
+    got = bootstrap(wins, counts, keep)
+    assert got["pooled"][0] == pytest.approx(auroc(score[part], label[part]), abs=1e-12)
+    np.testing.assert_allclose(got["pooled"][1], bootstrap(wins, counts * keep)["pooled"][1])
