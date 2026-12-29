@@ -1,0 +1,39 @@
+# Phase 1, prediction-horizon ablation (docs/audit_2026-12-28/audit.md §7 route 7, §8 step 4). One-step training is close to
+# copying: repeating the current latent explains 98% of the next target's variance. Does predicting 4 or 16 frames ahead
+# (67 and 267 ms at 60 fps) give a latent that passes the Phase 1 gate?
+#   tools/wsl/py.sh experiments/phase1_horizon.py --config configs/phase1_horizon.yaml              # train, score, report
+#   tools/wsl/py.sh experiments/phase1_horizon.py --stage train|score|report [--jobs N]             # one stage
+# Only the horizon changes: data, model, steps, seeds and probes are configs/phase1_jepa.yaml's. The predictor gets the
+# sum of the kicks inside the window. The supervised model is trained at the same horizons, so that a gain of the JEPA can
+# be told from a gain of the longer horizon. All compared models were trained on the laptop (the gate check's seed 0 came
+# from the compute machine, so horizon 1, seed 0 is trained again here).
+#
+# Reading, written and committed before any of the horizon-4 and horizon-16 models were trained. The gate and its metric
+# are unchanged: pooled AUROC, readout sum_prod, own test split, mean of three seeds, 95% interval from resampling whole
+# test scenes; "better" or "worse" only if the whole interval of a difference is on that side of zero.
+#   R1. JEPA_k passes the gate if it is better than the random encoder and than the one-step supervised model on both
+#       contact and broken glue (four comparisons). One "worse" fails it; otherwise it is not passed, undecided.
+#   R2. The matched gate is R1 with the supervised model of the same horizon k.
+#   R3. The longer horizon changes the Phase 1 verdict only if, for one k, R1 and R2 both pass and no seed collapses
+#       (effective rank of the target latents on val at least `min_erank` at every evaluation). Two horizons are tried on a
+#       test split that has been used before, so even then it is a candidate, to be confirmed on fresh test scenes.
+#   R4. "The longer horizon helps the JEPA" on a label under a readout if JEPA_k - JEPA_1 is better there. "It is the
+#       JEPA's gain" only if (JEPA_k - JEPA_1) - (supervised_k - supervised_1) is better too.
+# Everything else (one vote a scene, RODEO's scenes, the wider readout against the baselines, the copy errors) is
+# reported and decides nothing.
+name: phase1_horizon
+gate_check: configs/phase1_gate_check.yaml   # random seeds, test sets, bootstrap, base config
+reproduces: results/2026-12-28_phase1_audit/metrics.json   # raw, random and horizon 1 seeds 1, 2 must come out again
+horizons: [1, 4, 16]
+seeds: [0, 1, 2]
+kinds: [jepa, supervised]
+checkpoints:                                 # each pattern must match exactly one file; a missing one is trained
+  1: "checkpoints/*_phase1_jepa_seed{seed}_{kind}.pt"
+  4: "checkpoints/*_phase1_jepa_h4_seed{seed}_{kind}.pt"
+  16: "checkpoints/*_phase1_jepa_h16_seed{seed}_{kind}.pt"
+readouts:                                    # jepa_rbd.probes.linear.READOUTS, and the probes fitted under each
+  sum_prod: [contact, glue_broken, ground, rest]   # the gate's
+  sum_absdiff_prod: [contact, glue_broken]         # with |z_i - z_j|
+max_rows: 200000
+min_erank: 10                                # of 128; the one-step models end near 60
+copy: {split: val, batch: 256}               # prediction against repeating the current frame, at the model's own horizon

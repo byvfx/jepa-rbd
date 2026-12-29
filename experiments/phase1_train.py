@@ -1,8 +1,10 @@
 """Phase 1: train the JEPA or the supervised baseline (configs/phase1_jepa.yaml).
 
     python experiments/phase1_train.py --config configs/phase1_jepa.yaml --kind jepa|supervised [--steps N] [--seed N]
+                                     [--horizon K]
 
-`--seed N` replaces the config's train.seed and adds _seedN to <name>.
+`--horizon K` predicts K frames ahead (train.horizon, 1 if absent) and adds _hK to <name>; the predictor then gets the
+sum of the actions in between. `--seed N` replaces the config's train.seed and adds _seedN.
 Writes checkpoints/<date>_<name>_<kind>.pt and results/<date>_<name>/<kind>_log.jsonl (training and validation
 losses, latent effective rank and std) and <kind>_metrics.json (GPU, dataset counts, model size, steps, wall time).
 """
@@ -37,10 +39,15 @@ def main():
     ap.add_argument("--kind", choices=["jepa", "supervised"], required=True)
     ap.add_argument("--steps", type=int, default=None, help="override train.steps (a smoke run)")
     ap.add_argument("--seed", type=int, default=None, help="override train.seed; outputs get the suffix _seed<N>")
+    ap.add_argument("--horizon", type=int, default=None, help="override train.horizon; outputs get the suffix _h<K>")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
     tc = cfg["train"]
+    if args.horizon is not None:
+        tc["horizon"] = args.horizon
+        cfg["name"] += f"_h{args.horizon}"
+    horizon = tc.setdefault("horizon", 1)
     if args.seed is not None:
         tc["seed"] = args.seed
         cfg["name"] += f"_seed{args.seed}"
@@ -55,7 +62,7 @@ def main():
     dataset = REPO / cfg["dataset"]
     t0 = time.perf_counter()
     scenes = {s: load_scenes(split_paths(dataset, s, cfg["limits"].get(s))) for s in ("train", "val")}
-    data = {s: Transitions(sc) for s, sc in scenes.items()}
+    data = {s: Transitions(sc, horizon) for s, sc in scenes.items()}
     print(f"loaded {[(s, len(sc), len(data[s])) for s, sc in scenes.items()]} (scenes, transitions) in "
           f"{time.perf_counter() - t0:.0f} s", flush=True)
     gen = torch.Generator().manual_seed(tc["seed"])
@@ -111,7 +118,7 @@ def main():
             save(model, args.kind, ckpt, step=step, config=cfg)
     wall = time.perf_counter() - t_train
     metrics = {"kind": args.kind, "checkpoint": str(ckpt), "gpu": gpu, "parameters": n_params, "steps": steps,
-               "batch": tc["batch"], "wall_seconds": wall, "seed": tc["seed"],
+               "batch": tc["batch"], "wall_seconds": wall, "seed": tc["seed"], "horizon": horizon,
                "dataset": {"path": cfg["dataset"], **{s: {"scenes": len(sc), "transitions": len(data[s]),
                                                          "families": _families(sc)} for s, sc in scenes.items()}},
                "final_val": rec, "config": cfg}

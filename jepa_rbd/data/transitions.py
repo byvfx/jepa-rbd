@@ -1,4 +1,4 @@
-"""Transitions (frame t → t+1) from Phase 0 trajectories, as padded per-body tensors (HANDOFF §5, Phase 1).
+"""Transitions (frame t → t+1, or t+k) from Phase 0 trajectories, as padded per-body tensors (HANDOFF §5, Phase 1).
 
 One token per body, from state and shape only; contact and glue labels ride along for the probes and are never model
 input. Per body at a frame (`STATE_DIM` = 25, all scaled to order 1 by the fixed constants below):
@@ -15,6 +15,10 @@ mapped to exp(−gap / GAP), which is near 1 for touching bodies and near 0 for 
 
 Action: the frame's [Δv / VEL, Δω / ANG]. The supervised baseline's target is the change of the first 18 features
 from t to t+1 (pose and velocities, positions relative to frame t's centre).
+
+Horizon k (`Transitions(scenes, horizon=k)`): the later frame is t+k. The action is then the sum of the actions of
+frames t … t+k−1, everything that is done to a body in between, and the target is the change from t to t+k. k = 1 is
+the plain transition.
 """
 from __future__ import annotations
 
@@ -107,6 +111,18 @@ class Scene:
     def bodies(self) -> int:
         return self.x.shape[1]
 
+    def window_action(self, f: int, k: int = 1) -> np.ndarray:
+        """(B,ACTION_DIM): the actions of frames f … f+k−1, summed."""
+        return self.action[f] if k == 1 else self.action[f:f + k].sum(0)
+
+    def change(self, f: int, k: int = 1) -> np.ndarray:
+        """(B,DYN_DIM): change of the pose and velocity features from frame f to f+k, both centred on frame f."""
+        if k == 1:
+            return self.target[f]
+        nxt = self.x[f + k, :, :DYN_DIM].copy()
+        nxt[:, [0, 2]] = (self.p[f + k][:, [0, 2]] - self.p[f][:, [0, 2]].mean(0)) / POS
+        return nxt - self.x[f, :, :DYN_DIM]
+
     def contact_matrix(self, f: int) -> np.ndarray:
         """(B, B+1) bool: [i, j] bodies i and j touch at frame f; column B is the ground."""
         B = self.bodies
@@ -134,20 +150,22 @@ def split_paths(dataset: Path, split: str, limit: int | None = None) -> list[Pat
 
 
 class Transitions(torch.utils.data.Dataset):
-    """Every (scene, frame f) with a frame f+1, as one item."""
+    """Every (scene, frame f) with a frame f+horizon, as one item; x1 and pair1 are that later frame's."""
 
-    def __init__(self, scenes: list[Scene]):
-        self.scenes = scenes
-        self.index = [(i, f) for i, s in enumerate(scenes) for f in range(s.frames - 1)]
+    def __init__(self, scenes: list[Scene], horizon: int = 1):
+        if horizon < 1:
+            raise ValueError(f"horizon must be at least 1, got {horizon}")
+        self.scenes, self.horizon = scenes, horizon
+        self.index = [(i, f) for i, s in enumerate(scenes) for f in range(s.frames - horizon)]
 
     def __len__(self) -> int:
         return len(self.index)
 
-    def __getitem__(self, k: int) -> dict:
-        i, f = self.index[k]
-        s = self.scenes[i]
-        return {"x0": s.x[f], "x1": s.x[f + 1], "action": s.action[f], "target": s.target[f],
-                "pair0": pair_features(s.p[f], s.radius), "pair1": pair_features(s.p[f + 1], s.radius),
+    def __getitem__(self, n: int) -> dict:
+        i, f = self.index[n]
+        s, k = self.scenes[i], self.horizon
+        return {"x0": s.x[f], "x1": s.x[f + k], "action": s.window_action(f, k), "target": s.change(f, k),
+                "pair0": pair_features(s.p[f], s.radius), "pair1": pair_features(s.p[f + k], s.radius),
                 "scene": i, "frame": f}
 
 
