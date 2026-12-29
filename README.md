@@ -77,6 +77,7 @@ bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints checkpoints/<jep
 bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints ... --test data/rodeo_scenes/rodeo_scenes  # RODEO's scenes
 bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa --seed 1 # another training seed, outputs named _seed1
 bash tools/wsl/py.sh experiments/phase1_gate_check.py                # configs/phase1_gate_check.yaml: 3 seeds, error bars
+bash tools/wsl/py.sh experiments/phase1_audit.py                     # configs/phase1_audit.yaml: readouts, depth, copy baselines
 ```
 
 Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the
@@ -109,6 +110,27 @@ split: on broken glue the JEPA is 0.094 [0.025, 0.159] below the supervised mode
 encoder. On contacts it beats the random encoder, but its lead over the supervised model (+0.018) is within the error.
 `jepa_rbd/probes/gate.py` has the bootstrap and two references for the glue label: how far a bond has opened from its rest
 layout (0.984, but no model sees that layout) and a small network on one frame's raw inputs (0.784).
+
+Do the conclusions depend on how the probes read (2026-12-28, `configs/phase1_audit.yaml`,
+`results/2026-12-28_phase1_audit/probes.md`, figure `readouts.png`)? Yes, and not in the JEPA's favour. The gate's pair
+readout `[z_i + z_j, z_i ⊙ z_j]` cannot express how different two bodies are. With `|z_i − z_j|` added
+(`jepa_rbd.probes.linear.READOUTS`), on the own test split:
+
+| pooled AUROC, mean of 3 seeds | raw inputs | random | JEPA | supervised |
+|---|---|---|---|---|
+| contact, gate's readout | 0.799 | 0.791 | 0.835 | 0.817 |
+| contact, with the difference | 0.962 | 0.906 | 0.889 | 0.897 |
+| broken glue, gate's readout | 0.813 | 0.771 | 0.737 | 0.831 |
+| broken glue, with the difference | 0.940 | 0.830 | 0.788 | 0.862 |
+
+With the wider readout the JEPA is worse than the random encoder on contacts (−0.017 [−0.030, −0.005]) and than the
+supervised model on glue (−0.073 [−0.137, −0.014]), and the raw inputs beat every encoder on both. So "the JEPA leads
+on contacts" above holds only for the gate's readout and pooled scoring: with one vote a scene the supervised model
+leads even with the gate's readout (0.695 against 0.642). The gate's own metric is unchanged and still fails. The same
+run shows how little the one-step task asks: repeating the current latent explains 98% of the target's variance, the
+predictor removes 4–5% of the rest, and zeroing the action costs 0.2%. The claims and how they are judged were
+committed before the run; they came from a scratch run in [`docs/audit_2026-12-28/`](docs/audit_2026-12-28/audit.md),
+which also lists the errors found in the record and what is still missing to replicate this.
 
 ## Layout
 

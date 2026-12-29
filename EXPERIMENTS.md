@@ -199,3 +199,38 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   commit (`ec25ef9`), so git cannot show the order.
 - Stale text fixed: `rollouts.py` and `format.py` docstrings, the `phase1_jepa_v1.yaml` header, the README's data
   paragraph (v2 has no `houdini/` folder; the 66 Houdini runs are in `data/phase0_v1_laptop_smoke/houdini`).
+
+## 2026-12-28 · Phase 1 · Audit: pair readouts, per-scene averaging, depth, copy baselines
+- Laptop (RTX 4000 Ada), `configs/phase1_audit.yaml`, `experiments/phase1_audit.py`: the gate check's checkpoints (3 seeds
+  a model, 1.64 M parameters, 20k steps), probes fitted on `data/phase0_v2` (400 train, 100 val scenes), both test sets,
+  10,000 scene resamples. 4,043 s, inflated: another session's RODEO jobs shared the GPU. torch 2.14.1+cu126. Results in
+  `results/2026-12-28_phase1_audit/` (`probes.md`, `metrics.json`, `readouts.png`). The eight claims and their rule were
+  committed before the run (`75c0119`); they come from the audit's scratch run, so this confirms it with intervals
+  rather than testing blind. The gate's readout gives the gate check's per-seed AUROCs again (largest difference 3e-8).
+  **All eight claims hold. The gate and its metric are unchanged, and it still fails.**
+- **The gate's pair readout `[z_i + z_j, z_i ⊙ z_j]` hides most of the pair signal.** Adding `|z_i − z_j|`, own test
+  split, pooled AUROC, mean of seeds: contact raw 0.799 → 0.962, random 0.791 → 0.906, JEPA 0.835 → 0.889, supervised
+  0.817 → 0.897; broken glue raw 0.813 → 0.940, random 0.771 → 0.830, JEPA 0.737 → 0.788, supervised 0.831 → 0.862.
+  The JEPA gains least on contacts (+0.054 against +0.080 to +0.162).
+- **With that readout the JEPA is not first on anything.** Contact: −0.017 [−0.030, −0.005] against the random encoder
+  (worse), −0.009 [−0.024, +0.005] against supervised (undecided). Broken glue: −0.073 [−0.137, −0.014] against
+  supervised (worse), −0.042 [−0.092, +0.012] against random (undecided). The raw inputs beat every encoder on both
+  labels (contact by 0.056–0.073, glue by 0.078–0.151, all intervals above zero): no encoder adds to its own inputs here.
+- **The contact lead was also the pooling.** One vote a scene, with the gate's own readout, the JEPA is 0.053 [0.020,
+  0.086] below the supervised model on contacts (0.642 against 0.695).
+- **RODEO's 92 scenes, not seen before the run:** with the wider readout the JEPA's contact lead is gone (−0.002 against
+  random, +0.016 against supervised, both undecided). On glue it stays ahead pooled (+0.016 [+0.004, +0.027] random,
+  +0.028 [+0.015, +0.040] supervised) but is behind with one vote a scene (−0.039, −0.034, both worse), and the raw
+  inputs beat it (+0.059 pooled). The supervised model's 0.757 on glue there was the readout: 0.891 with the difference.
+- **Depth.** Ground contact reads at 0.986 from the JEPA's body embedding and 0.923 from its final latent (+0.064
+  [+0.050, +0.080]; RODEO's scenes 0.971 → 0.835). The supervised model keeps it (0.989 → 0.988). The online encoder
+  reads the same as the EMA target (within 0.003 everywhere), so that choice does not decide the gate.
+- **One-step training is close to doing nothing** (v2 val, 200 scenes, 24,000 transitions, intervals over scenes).
+  Repeating the current target latent explains 98.0–98.3% of the target's variance. The predictor's error is 0.953–0.962
+  of that repeat's (it removes 4–5%): better on moving bodies (0.86–0.87) and worse than repeating on the 80% that are
+  slow (1.20–1.22). Zeroing the action costs 0.2% overall, 12–15% on the 302 kicked bodies (0.12% of tokens). The
+  supervised model's loss is 0.73 of predicting no change, and 94% of that loss is angular velocity.
+- Conclusion: the Phase 1 verdict stands and is broader than reported. Withdrawn: "first on contacts" (2026-12-28
+  closing entry and the report) and "the glue label is hardly in one frame" (gate check): a linear probe on one frame's
+  raw inputs reads broken glue at 0.940 once it can see a difference. The one-frame network reference (0.784) was a weak
+  reader, not a limit. The result is for one configuration: one-step prediction, dim 128, 20k steps, no search.

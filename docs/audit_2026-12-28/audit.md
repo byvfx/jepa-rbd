@@ -1,5 +1,11 @@
 # Audit of the code, the results and the record (2026-12-28)
 
+> **Status, 2026-12-28.** Closing-pass steps 1 and 2 (§8) are done. The record is corrected (`EXPERIMENTS.md`,
+> "Corrections from the audit"). The scratch findings of §3.1–§3.3 and §3.5 were rerun as an experiment with three seeds
+> and scene-level intervals (`configs/phase1_audit.yaml`, `results/2026-12-28_phase1_audit/probes.md`); all eight claims
+> written before that run hold. Where a number below differs from that table, the table is the result: the scratch run
+> had one random encoder and no intervals.
+
 Branch `phase1-jepa` at `ec25ef9`, on the laptop (RTX 4000 Ada, Python 3.14.8, torch 2.14.1+cu126), RODEO checkout at
 `02faf7f`. Nothing in the repo was changed by this audit except this folder.
 

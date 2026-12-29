@@ -160,3 +160,59 @@ Not changed above, but to be read with it:
 - **"v2 made it worse, 0.774 → 0.713" is not shown.** The three v2 seeds score 0.713, 0.732 and 0.764; v1's single seed
   on 9 breaking scenes is inside what that spread and that sample size allow.
 - The gate check's rule and its results are in one commit, so git does not show that the rule came first.
+
+## Addition, 2026-12-28: audit of the probes
+
+After the corrections above, the audit's findings about the probes were rerun as an experiment: three seeds a model,
+95% intervals from resampling whole scenes, the claims and their rule committed before the run (they came from a scratch
+run, so this is a confirmation, not a blind test). Config `configs/phase1_audit.yaml`, tables in
+`results/2026-12-28_phase1_audit/probes.md`, figure `readouts.png` there. All eight claims hold. **The gate's metric is
+unchanged and the gate still fails; what changes is how much of the rest of this report stands.**
+
+The pair probes read `[z_i + z_j, z_i ⊙ z_j]`. Contact and broken glue are about how two bodies sit relative to each
+other, and a linear probe on that readout cannot see a difference. With `|z_i − z_j|` added, own test split, pooled
+AUROC, mean of three seeds [95%]:
+
+| | raw inputs | random | **JEPA** | supervised |
+|---|---|---|---|---|
+| contact, gate's readout | 0.799 | 0.791 | **0.835** | 0.817 |
+| contact, with the difference | 0.962 ▲ | 0.906 | **0.889** | 0.897 |
+| broken glue, gate's readout | 0.813 | 0.771 | **0.737** | 0.831 ▲ |
+| broken glue, with the difference | 0.940 ▲ | 0.830 | **0.788** | 0.862 |
+
+| JEPA minus, with the difference | own test split | RODEO's 92 scenes |
+|---|---|---|
+| contact, random | −0.017 [−0.030, −0.005] worse | −0.002 [−0.015, +0.015] undecided |
+| contact, supervised | −0.009 [−0.024, +0.005] undecided | +0.016 [−0.019, +0.031] undecided |
+| broken glue, random | −0.042 [−0.092, +0.012] undecided | +0.016 [+0.004, +0.027] better |
+| broken glue, supervised | **−0.073 [−0.137, −0.014] worse** | +0.028 [+0.015, +0.040] better |
+| contact, raw inputs | −0.073 [−0.099, −0.051] worse | −0.101 [−0.175, −0.080] worse |
+| broken glue, raw inputs | −0.151 [−0.261, −0.058] worse | −0.059 [−0.082, −0.042] worse |
+
+What this changes in the report above:
+
+- **"First on contacts in all four comparisons" is withdrawn.** It holds only for the gate's readout and pooled
+  scoring. With the difference term the JEPA is behind the random encoder on its own test split and level with the
+  random encoder and the supervised model on RODEO's scenes. With one vote a scene it is behind the supervised model even
+  with the gate's readout (0.642 against 0.695, −0.053 [−0.086, −0.020]).
+- **No encoder adds to its own inputs on these labels.** The raw inputs read contact at 0.962 and broken glue at 0.940
+  with a linear probe, above the random encoder, the JEPA and the supervised model, with every interval clear of zero.
+  The probes were measuring how much each encoder loses, and the JEPA loses most.
+- **"The glue label is hardly in one frame" is wrong.** One frame's raw inputs give 0.940. The small network that
+  scored 0.784 was a weak reader, not a limit.
+- **The pass on RODEO's scenes shrinks further.** With the difference term the contact lead is gone. The glue lead is
+  +0.016 and +0.028 pooled, and with one vote a scene the JEPA is behind both baselines (−0.039, −0.034). The supervised
+  model's 0.757 on glue there was the readout: it reads 0.891 with the difference.
+- **Ground contact is lost with depth.** It reads at 0.986 from the JEPA's embedding of each body alone and at 0.923
+  from the final latent (RODEO's scenes: 0.971 and 0.835). The supervised model keeps it (0.989 and 0.988).
+- **The one-step task is close to copying.** On the val split, repeating the current target latent explains 98.0–98.3%
+  of the target's variance. The predictor removes 4–5% of what is left, does worse than repeating on the 80% of bodies
+  that are slow (1.20–1.22 times the error), and zeroing the action costs 0.2%: only 0.12% of body tokens carry a
+  kick. The supervised baseline's task is similar: its loss is 0.73 of predicting no change, and 94% of that loss is
+  angular velocity.
+
+Limits: the claims were not blind. The readout with a difference term is one choice; a nonlinear probe was not tried.
+Intervals cover the test scenes, not the seeds or the 400 probe-training scenes. The result is for one configuration
+(one-step prediction, dim 128, 4 + 4 blocks, 20k steps, no search), so it says this setup fails this gate, not that a
+JEPA cannot learn rigid-body structure. The audit (`docs/audit_2026-12-28/audit.md` §7) lists what was not tried,
+starting with a longer prediction horizon.
