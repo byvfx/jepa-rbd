@@ -13,7 +13,13 @@
 >
 > Step 4 is done too (`configs/phase1_horizon.yaml`, `results/2026-12-29_phase1_horizon/probes.md`): horizons 1, 4 and 16,
 > three seeds each, rule committed first. 16 frames helps the JEPA with the gate's readout, but no horizon passes the
-> gate, so the verdict stands. Steps 5 and 6 are not started.
+> gate, so the verdict stands.
+>
+> Step 5 is built but not published (`REPLICATE.md`, `configs/replicate.yaml`): archives with checksums, pinned versions,
+> a script that recomputes the tables and compares them (all eight match in a clean clone on the same laptop), training
+> logs in git, `--tag` for reruns. §5's "`main` is the
+> scaffold commit" is out of date: pull request 1 was merged on 2026-12-28 (`9e74ab1`), and `main` lacks only the closing
+> pass. Step 6 is not started.
 
 Branch `phase1-jepa` at `ec25ef9`, on the laptop (RTX 4000 Ada, Python 3.14.8, torch 2.14.1+cu126), RODEO checkout at
 `02faf7f`. Nothing in the repo was changed by this audit except this folder.

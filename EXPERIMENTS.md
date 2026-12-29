@@ -318,3 +318,17 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - Conclusion: the longer horizon moves the JEPA the right way and closes most of the glue gap to the supervised model,
   but does not show a lead on glue, so the Phase 1 gate remains unpassed. Limits: 63 glued test scenes give intervals
   about 0.1 wide; this test split has been used many times; horizons above 16 were not tried.
+
+## 2026-12-29 · Phase 1 · Replication bundle: the eight committed tables again from a clean clone
+- Laptop (RTX 4000 Ada), `configs/replicate.yaml`, `experiments/replicate.py tables` in a clean clone at `1c0c188` with the
+  four archives unpacked (6,939 files, all checksums right), no RODEO, torch 2.14.1+cu126, numpy 2.5.3, scipy 1.18.1. No
+  training. Datasets and models are the committed tables' own (v2, v1, RODEO's 92 scenes, 66 Houdini runs; 22 checkpoints).
+- **All eight tables match**: 15,494 numbers, largest difference 8e-16 (allowed 0.001), every verdict the same. The gate
+  still fails and no horizon passes it. Table by table in `REPLICATE.md`.
+- One failure on the way: a `horizon` scoring job (supervised, horizon 4, seed 1) stopped with `CUDA error: unknown error`
+  while three such jobs, `open_questions` and Houdini shared a nearly full GPU. The cause is not proven. Run again alone it
+  took 54 s, and the whole table from the start matched as well.
+- Minutes with the GPU to itself: `gate_check` 7, `horizon` 12, `probes_v2` 2, `probes_v2_rodeo` 2. Sharing it, `audit` took
+  153 and `open_questions` 294, against 67 and 75 in the original runs.
+- Limits: the same laptop as the committed tables, so this shows the bundle is complete and repeatable, not that other
+  hardware agrees. Training from scratch was only smoke-tested, and the pinned install only as a pip dry run.

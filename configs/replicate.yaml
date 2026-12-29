@@ -15,7 +15,7 @@ archives:                                     # patterns relative to the repo; u
   jepa-rbd-data-v1: ["data/phase0_v1/*/*.npz", "data/phase0_v1/manifest.jsonl", "data/phase0_v1/reports/*.jsonl"]
 # A number may differ by tolerance * max(1, |committed value|). Verdicts and other text must be equal.
 tolerance: 0.001
-tables:                                       # {out} is the folder the rerun writes to; minutes: laptop RTX 4000 Ada
+tables:                                       # {out} is the folder the rerun writes to; minutes: laptop RTX 4000 Ada, GPU to itself
   gate_check:
     says: the Phase 1 gate fails (three seeds, scene-level intervals)
     committed: results/2026-12-28_phase1_gate_check/metrics.json
@@ -24,7 +24,7 @@ tables:                                       # {out} is the folder the rerun wr
   horizon:
     says: no training horizon (1, 4, 16 frames) passes the gate; covers all 18 v2 models
     committed: results/2026-12-29_phase1_horizon/metrics.json
-    minutes: 15
+    minutes: 12
     run:
       - ["experiments/phase1_horizon.py", "--stage", "score", "--jobs", "3", "--out", "{out}"]
       - ["experiments/phase1_horizon.py", "--stage", "report", "--out", "{out}"]
@@ -41,25 +41,25 @@ tables:                                       # {out} is the folder the rerun wr
   probes_v2:
     says: the first v2 table, own test split
     committed: results/2026-12-28_phase1_jepa_laptop/probes.json
-    minutes: 5
+    minutes: 2
     run: [["experiments/phase1_probes.py", "--checkpoints", "checkpoints/2026-12-28_phase1_jepa_jepa.pt",
            "checkpoints/2026-12-28_phase1_jepa_supervised.pt", "--out", "{out}"]]
   probes_v2_rodeo:
     says: the first v2 table, RODEO's scenes
     committed: results/2026-12-28_phase1_jepa_rodeo_scenes_laptop/probes.json
-    minutes: 5
+    minutes: 2
     run: [["experiments/phase1_probes.py", "--checkpoints", "checkpoints/2026-12-28_phase1_jepa_jepa.pt",
            "checkpoints/2026-12-28_phase1_jepa_supervised.pt", "--test", "data/rodeo_scenes/rodeo_scenes", "--out", "{out}"]]
   probes_v1:
     says: the v1 table, own test split (needs jepa-rbd-data-v1)
     committed: results/2026-12-26_phase1_probes_v1_laptop/probes.json
-    minutes: 5
+    minutes: 2
     run: [["experiments/phase1_probes.py", "--config", "configs/phase1_jepa_v1.yaml", "--checkpoints",
            "checkpoints/2026-12-25_phase1_jepa_v1_jepa.pt", "checkpoints/2026-12-25_phase1_jepa_v1_supervised.pt", "--out", "{out}"]]
   probes_v1_rodeo:
     says: the v1 table, RODEO's scenes (needs jepa-rbd-data-v1)
     committed: results/2026-12-26_phase1_jepa_v1_rodeo_scenes/probes.json
-    minutes: 5
+    minutes: 2
     run: [["experiments/phase1_probes.py", "--config", "configs/phase1_jepa_v1.yaml", "--checkpoints",
            "checkpoints/2026-12-25_phase1_jepa_v1_jepa.pt", "checkpoints/2026-12-25_phase1_jepa_v1_supervised.pt",
            "--test", "data/rodeo_scenes/rodeo_scenes", "--out", "{out}"]]

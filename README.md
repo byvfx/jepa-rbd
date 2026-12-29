@@ -11,9 +11,24 @@ only. RODEO is a dependency: this repo does not copy its code.
 
 > **Status: Phase 1 of 3 closed, its gate failed; Phase 2 not started.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
 
+## Replicate it
+
+[REPLICATE.md](REPLICATE.md): check the published data and models against their checksums, recompute the committed tables
+from them, or train everything again. None of that needs RODEO.
+
+```bash
+python experiments/replicate.py files               # is every file here and unchanged?
+python experiments/replicate.py tables gate_check   # recompute the main table and compare it with the committed one
+```
+
+In a clean clone, on the laptop that computed them, all eight committed tables came out again: all 15,494 numbers (largest
+difference 8e-16) and every verdict. Nobody has tried it on another machine yet. The archives (1.45 GB, made by
+`experiments/replicate.py pack` from `configs/replicate.yaml`) are not published yet.
+
 ## Setup
 
-Inside WSL2, with RODEO's env (`~/envs/nedo`) set up and the RODEO checkout next to this one:
+This is the full setup, for generating data and rendering videos too. Inside WSL2, with RODEO's env (`~/envs/nedo`) set up
+and the RODEO checkout next to this one:
 
 ```bash
 bash tools/wsl/setup_env.sh          # editable installs of rodeo and jepa_rbd into the env
@@ -80,7 +95,7 @@ bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa --seed 1 # another 
 bash tools/wsl/py.sh experiments/phase1_gate_check.py                # configs/phase1_gate_check.yaml: 3 seeds, error bars
 bash tools/wsl/py.sh experiments/phase1_audit.py                     # configs/phase1_audit.yaml: readouts, depth, copy baselines
 bash tools/wsl/py.sh experiments/phase1_open_questions.py            # configs/phase1_open_questions.yaml: Houdini split, before the break, probe data
-bash tools/wsl/py.sh experiments/phase1_horizon.py --jobs 3          # configs/phase1_horizon.yaml: train at 1, 4, 16 frames, score, report
+bash tools/wsl/py.sh experiments/phase1_horizon.py --jobs 3          # configs/phase1_horizon.yaml: train at 1, 4, 16 frames, score, report; --tag NAME for a set of your own
 ```
 
 Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the
@@ -187,4 +202,5 @@ supervised model (−0.047 [−0.087, −0.012]).
 | `configs/` | one YAML per experiment |
 | `experiments/` | thin scripts that run a config |
 | `results/<date>_<name>/` | metrics.json, plots, videos |
+| `replication/` | pinned versions and checksums (`REPLICATE.md`) |
 | `tools/wsl/` | env and run wrappers |
