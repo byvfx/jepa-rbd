@@ -178,3 +178,24 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - RODEO's scenes: the gate passes on all four, but within a scene the glue lead is gone (+0.020 [−0.002, +0.042] random,
   +0.007 [−0.016, +0.031] supervised) and raw features are better (−0.045). Many of these scenes are variants of each
   other (`slab_break_s*`), so their intervals are too narrow.
+
+## 2026-12-28 · Corrections from the audit (`docs/audit_2026-12-28/audit.md`)
+- **v1's RODEO commit** (2026-12-25 entry): all 3,349 v1 trajectories record `ee0116f`, not `42bd960` (an ancestor of
+  it). Between `ee0116f` and v2's `552cfd9`, three files under `rodeo/` change (`constraints/field_keys.py`,
+  `constraints/switch.py`, `solvers/problem.py`).
+- **v1's breaking scenes** (2026-12-22 and 2026-12-28 entries, "about 190 in train"): the data has 230 train, 11 val
+  and 9 test trajectories with breaks. v2's 431 is 1.9 times v1's train count, not "more than twice".
+- **v1's test split has 156 of 200 scenes, never explained:** seeds 2000025, 2000029, … 2000197 (every fourth) are
+  missing because worker 1 of 4 stopped after seed 2000021; they were never tried. 31 of the 156 are glued and 9 break,
+  so the v1 broken-glue scores (2026-12-25) rest on 9 breaking test scenes.
+- **The full v1 dataset had no entry or summary.** Compute machine (RTX 4070 Ti SUPER), report files end 2026-12-24.
+  Its config is back as `configs/phase0_data_v1.yaml` (from commit `3c3043d`), and `--summarize` on the laptop copy gives
+  `results/2026-12-28_phase0_data_v1/metrics.json`: train 2,993 of 3,000 (7 left their cell), val 200, test 156; 558 MB.
+  The summary now also lists the RODEO commits the trajectories themselves record (`rodeo_commits`).
+- **Timing run** (2026-12-21 entry): its files and `metrics.json` record RODEO `afb8607 (dirty)`, not `0daacfa`.
+- **v2's laptop share:** the 519 laptop trajectories record `552cfd9 (dirty)`; the dirt is line endings in
+  `third_party/nedo` as WSL git sees them (2026-12-22 sweep entry), and the files are byte-identical in the merged v2.
+- **Gate check** (2026-12-28 entry, "rule fixed in the config before scoring"): the config and its results are in one
+  commit (`ec25ef9`), so git cannot show the order.
+- Stale text fixed: `rollouts.py` and `format.py` docstrings, the `phase1_jepa_v1.yaml` header, the README's data
+  paragraph (v2 has no `houdini/` folder; the 66 Houdini runs are in `data/phase0_v1_laptop_smoke/houdini`).

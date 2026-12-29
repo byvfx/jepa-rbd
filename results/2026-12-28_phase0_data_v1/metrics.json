@@ -1,0 +1,298 @@
+{
+ "name": "phase0_data_v1",
+ "dataset": "/mnt/c/jepa-rbd/data/phase0_v1",
+ "rodeo_commit": "02faf7f (dirty)",
+ "rodeo_commits": {
+  "ee0116f": 3349
+ },
+ "config": {
+  "name": "phase0_data_v1",
+  "dataset": "data/phase0_v1",
+  "rollout": {
+   "fps": 120,
+   "stride": 2,
+   "seconds": 2.0,
+   "worlds_per_batch": 1,
+   "stack_max": 12,
+   "pile_max": 30,
+   "pile_layers_max": 3,
+   "constraint_fraction": 0.3,
+   "kicks": [
+    0,
+    3
+   ],
+   "kick_speed": [
+    0.3,
+    3.0
+   ],
+   "kick_spin": 0.5,
+   "solver": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   }
+  },
+  "splits": {
+   "train": [
+    0,
+    3000
+   ],
+   "val": [
+    1000000,
+    1000200
+   ],
+   "test": [
+    2000000,
+    2000200
+   ]
+  },
+  "houdini": {
+   "bridge_wall": {
+    "dir": "results/2026-12-14_phase4_bridge/wall",
+    "rollouts": [
+     "rollout.npz"
+    ]
+   },
+   "glue_wall_ab": {
+    "dir": "results/2026-12-19_phase4_bullet_ab",
+    "scenes": [
+     "../2026-12-14_phase4_bridge/wall/scene.npz"
+    ],
+    "rollouts": [
+     "rodeo/*.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_stack": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/stack",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_chain": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/chain",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_rubble": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/rubble",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "pile200": {
+    "dir": "results/2026-12-21_phase4_large_piles/pile200",
+    "rollouts": [
+     "*.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "tube": {
+    "dir": "results/2026-12-20_phase4_tube",
+    "rollouts": [
+     "glue_*.npz",
+     "growth_*.npz"
+    ]
+   },
+   "tube195": {
+    "dir": "results/2026-12-21_phase4_bending/tube195",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_still": {
+    "dir": "results/2026-12-21_phase4_scaffolding/still",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_kick": {
+    "dir": "results/2026-12-21_phase4_scaffolding/kick",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_hit": {
+    "dir": "results/2026-12-21_phase4_scaffolding/hit",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_snap": {
+    "dir": "results/2026-12-21_phase4_scaffolding/snap",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   }
+  },
+  "houdini_scenes": [
+   "scene.npz",
+   "scene_pieces.npz",
+   "scene_v003.npz",
+   "scene_v002.npz"
+  ],
+  "contact_radius": 0.002
+ },
+ "splits": {
+  "test": {
+   "trajectories": 156,
+   "families": {
+    "glued": 31,
+    "stack": 47,
+    "drop": 16,
+    "pile": 29,
+    "springs": 10,
+    "wall": 23
+   },
+   "bodies": {
+    "mean": 10.326923076923077,
+    "max": 30
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 113,
+   "kicks": 212,
+   "with_constraints": 41,
+   "with_breaks": 9,
+   "contacts_per_frame_mean": 9.663064208518755,
+   "megabytes": 24.803175,
+   "seconds_per_trajectory": 204.16746797346087,
+   "failed": 0,
+   "tried": 156
+  },
+  "train": {
+   "trajectories": 2993,
+   "families": {
+    "stack": 828,
+    "drop": 312,
+    "glued": 668,
+    "wall": 336,
+    "pile": 634,
+    "springs": 215
+   },
+   "bodies": {
+    "mean": 11.274974941530237,
+    "max": 33
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 2239,
+   "kicks": 4509,
+   "with_constraints": 883,
+   "with_breaks": 230,
+   "contacts_per_frame_mean": 10.397583341847229,
+   "megabytes": 500.962264,
+   "seconds_per_trajectory": 237.1390880009689,
+   "failed": 7,
+   "tried": 3000
+  },
+  "val": {
+   "trajectories": 200,
+   "families": {
+    "stack": 60,
+    "drop": 22,
+    "pile": 41,
+    "glued": 45,
+    "wall": 21,
+    "springs": 11
+   },
+   "bodies": {
+    "mean": 10.58,
+    "max": 33
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 144,
+   "kicks": 297,
+   "with_constraints": 56,
+   "with_breaks": 11,
+   "contacts_per_frame_mean": 9.859421487603306,
+   "megabytes": 32.147649,
+   "seconds_per_trajectory": 214.82392043311498,
+   "failed": 0,
+   "tried": 200
+  }
+ },
+ "failed": [
+  {
+   "seed": 1104,
+   "kind": "glued_stand",
+   "status": "left its cell at step 233",
+   "split": "train",
+   "seconds": 603.5397480549946,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 2380,
+   "kind": "glued_stand",
+   "status": "left its cell at step 216",
+   "split": "train",
+   "seconds": 786.9141402980022,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 1673,
+   "kind": "glued_stand",
+   "status": "left its cell at step 111",
+   "split": "train",
+   "seconds": 484.662637987989,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 1985,
+   "kind": "glued_stand",
+   "status": "left its cell at step 142",
+   "split": "train",
+   "seconds": 758.0254931300005,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 479,
+   "kind": "glued_stand",
+   "status": "left its cell at step 227",
+   "split": "train",
+   "seconds": 698.1356806019976,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 1639,
+   "kind": "glued_stand",
+   "status": "left its cell at step 230",
+   "split": "train",
+   "seconds": 459.9766334480082,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  },
+  {
+   "seed": 2743,
+   "kind": "glued_stand",
+   "status": "left its cell at step 163",
+   "split": "train",
+   "seconds": 461.57301539499895,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER"
+  }
+ ],
+ "gpus": [
+  "NVIDIA GeForce RTX 4070 Ti SUPER"
+ ]
+}

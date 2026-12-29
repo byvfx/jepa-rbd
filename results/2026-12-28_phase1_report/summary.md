@@ -14,7 +14,7 @@ Losing rows and bad scenes are kept on purpose.
 
 - **Data:** seeded RODEO worlds (stacks, piles, walls, drops, spring rigs, glued slabs that break), 2 s at 60 fps with
   random kicks. v1: 2,993 train / 200 val / 156 test scenes. v2 (more breaking glue): 2,992 / 200 / 200, with 431
-  breaking train worlds against about 190 in v1. Splits by scene seed. A second held-out set: 92 of RODEO's own
+  breaking train worlds against 230 in v1. Splits by scene seed. A second held-out set: 92 of RODEO's own
   test scenes (glued 49, pile 23, joints 14, stack 3, drop, wall, springs 1 each), with RODEO's real per-step glue state.
 - **Model:** per-body tokens (pose, velocity, ground clearance, shape) with pair features as attention bias; an EMA
   target encoder; a predictor that maps current latents and the kick to the next frame's target latents. 1.64 M
@@ -44,7 +44,7 @@ supervised model and 39–41 for the random encoder), without a VICReg term.
 
 ## Where it fails
 
-1. **Broken glue on its own test split, twice.** More than twice the breaking scenes (v2) made it worse, 0.774 → 0.713,
+1. **Broken glue on its own test split, twice.** 1.9 times the breaking scenes (v2) made it worse, 0.774 → 0.713,
    while the supervised model and the raw features stayed near 0.80–0.90. On v1 the *random* encoder scored 0.915,
    which says the label is readable from simple geometry (bonded pieces drifting apart); the JEPA's latent hides it.
 2. **Contacts: leads, but by little and not within scenes.** The JEPA's margin over the supervised model is 0.003–0.033.
@@ -54,7 +54,7 @@ supervised model and 39–41 for the random encoder), without a VICReg term.
    true contacts: median per-scene F1 0.01 at the true count (v2 model), because contacts are 0.2–2% of pairs.
 3. **Ground contact and rest.** The JEPA is last on ground contact in every run: 0.857–0.936 against 0.98–0.99 for raw
    features and the supervised model. On rest it is below the random encoder and the supervised model in every run
-   (0.727–0.872 against 0.82–0.90), above only the raw features on the two test splits.
+   (0.727–0.872 against 0.80–0.90), above only the raw features on the two test splits.
 4. **Next position one frame ahead: everything loses to "keep the same velocity".**
 
    | test set | constant velocity | supervised | JEPA (predicted latent, decoded) |
@@ -107,7 +107,7 @@ supervised model and 39–41 for the random encoder), without a VICReg term.
 | v2 on RODEO's scenes | `results/2026-12-28_phase1_jepa_rodeo_scenes_laptop/probes.md` |
 | per-scene video scores | `results/2026-12-26_phase1_videos_rodeo/metrics.json`, `results/2026-12-28_phase1_videos_rodeo_v2/metrics.json` |
 | videos (laptop only, gitignored) | the same folders, one mp4 per scene |
-| datasets | v2 summary `results/2026-12-28_phase0_data/metrics.json`; v1 counts in `EXPERIMENTS.md` (2026-12-25); data gitignored |
+| datasets | v2 summary `results/2026-12-28_phase0_data/metrics.json`; v1 summary `results/2026-12-28_phase0_data_v1/metrics.json`; data gitignored |
 | checkpoints (gitignored) | `checkpoints/2026-12-25_phase1_jepa_v1_*.pt`, `checkpoints/2026-12-28_phase1_jepa_*.pt` |
 
 ## Addition, 2026-12-28: is the result solid?
@@ -142,3 +142,21 @@ What this changes in the report above:
 Limits: three seeds, and the intervals cover the choice of test scenes, not the seed or the 400 probe-training scenes. Only 28
 own test scenes have breaks. Many of RODEO's glued scenes are variants of each other, so the intervals there are too narrow.
 Seed 0 was trained on the compute machine, seeds 1 and 2 on the laptop. The Houdini split is still not probed.
+
+## Corrections, 2026-12-28 (audit)
+
+From `docs/audit_2026-12-28/audit.md`; the log entry is `EXPERIMENTS.md`, "Corrections from the audit". Changed in the
+text above:
+
+- v1 has 230 breaking train worlds, not "about 190", so v2 has 1.9 times as many, not "more than twice".
+- The baselines' range on rest is 0.80–0.90, not 0.82–0.90 (supervised on RODEO's scenes: 0.796 and 0.804).
+- The v1 dataset now has its own summary and config (`configs/phase0_data_v1.yaml`); it was generated with RODEO
+  `ee0116f`.
+
+Not changed above, but to be read with it:
+
+- **v1's test split has 156 scenes because one of four workers stopped**, and only 9 of them have breaks. The v1
+  broken-glue row (0.774 against 0.903 and 0.915) rests on those 9 scenes, with one seed and no interval.
+- **"v2 made it worse, 0.774 → 0.713" is not shown.** The three v2 seeds score 0.713, 0.732 and 0.764; v1's single seed
+  on 9 breaking scenes is inside what that spread and that sample size allow.
+- The gate check's rule and its results are in one commit, so git does not show that the rule came first.

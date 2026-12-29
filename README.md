@@ -31,13 +31,22 @@ bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --shard 0/2  # half
 ```
 
 This makes `data/phase0_v2/` (gitignored): one `.npz` per trajectory in `train/`, `val/`, `test/` (seeded RODEO worlds
-with random kicks) and `houdini/<scene>/` (the Phase 4 Houdini scenes' RODEO and Bullet runs, an out-of-distribution
-test set), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metrics.json`. Resumable. Split across
+with random kicks), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metrics.json`. Without
+`--skip-houdini` it also writes `houdini/<scene>/` (the Phase 4 Houdini scenes' RODEO and Bullet runs, an
+out-of-distribution test set). Resumable. Split across
 machines with `--shard K/N`: copy the other machines' `train/`, `val/`, `test/` and `reports/` into one dataset folder,
 then run `--summarize` there. The format is
 described in [`jepa_rbd/data/format.py`](jepa_rbd/data/format.py); `jepa_rbd.data.format.load(path)` reads a file.
 The Houdini runs are read from RODEO's `results/`, which is not in RODEO's git: they exist only on the machine that
-made them.
+made them. The merged v2 dataset has no `houdini/` folder; the 66 converted runs are in
+`data/phase0_v1_laptop_smoke/houdini` on the laptop.
+
+| dataset | config | RODEO commit | scenes (train / val / test) | with breaks | summary |
+|---|---|---|---|---|---|
+| v1 | `configs/phase0_data_v1.yaml` | `ee0116f` | 2,993 / 200 / 156 | 230 / 11 / 9 | `results/2026-12-28_phase0_data_v1/metrics.json` |
+| v2 | `configs/phase0_data.yaml` | `552cfd9` | 2,992 / 200 / 200 | 431 / 23 / 28 | `results/2026-12-28_phase0_data/metrics.json` |
+
+v1's test split is short by 44 scenes: one of its four workers stopped (every fourth seed from 2000025 is missing).
 
 Glued worlds: `rollout.glue_strength` (a range, N/m²) and `rollout.glue_unbreakable` (share that never breaks) replace
 RODEO's own glue strength draw without changing a seed's scene or kicks; every glued trajectory records
@@ -51,7 +60,7 @@ bash tools/wsl/py.sh experiments/rodeo_scenes.py --list   # the selection, no GP
 bash tools/wsl/py.sh experiments/rodeo_scenes.py          # configs/rodeo_scenes.yaml -> data/rodeo_scenes/rodeo_scenes/
 ```
 
-92 scenes, from the Newton reference runs in RODEO's `results/` (only on the laptop). The glued ones carry RODEO's
+92 scenes, from the Newton reference runs in RODEO's `results/` (only on the laptop; RODEO at `02faf7f`). The glued ones carry RODEO's
 per-step glue state, so `broken` is real. Bodies that never move are marked static, frame 0 takes frame 1's velocity,
 and a rollout reached from two runs is written once. Every piece gets density 1000, so the slab's 125 kg weight and the
 impact ball's mass are wrong; `ram` (a driven ball) is left out. The joint scenes are far from the training data.
@@ -88,7 +97,7 @@ supervised model on contacts (0.797 against 0.794) and edges it on broken glue (
 features beat every encoder on glue there (0.896).
 
 On v2 (2026-12-28, `configs/phase1_jepa.yaml`, `results/2026-12-28_phase1_jepa/probes.md`, 431 breaking train
-trajectories against about 190 in v1) the gate still fails on its own test split: the JEPA leads on contacts (0.830
+trajectories against 230 in v1) the gate still fails on its own test split: the JEPA leads on contacts (0.830
 against 0.824 supervised) but is last on broken glue (0.713 against 0.803 supervised, 0.794 random, 0.813 raw). On
 RODEO's scenes (`results/2026-12-28_phase1_jepa_rodeo_scenes_laptop/probes.md`) it passes: contact 0.825 against
 0.792, glue 0.890 against 0.733, level with the raw features (0.891). Next position one frame ahead trails constant

@@ -1,10 +1,10 @@
 # Phase 1 on the v1 dataset while v2 is generated (2026-12-25). Same model and training as phase1_jepa.yaml.
 # Phase 1: state-based JEPA, one step (HANDOFF §5–§7). Run on the compute machine:
-#   tools/wsl/py.sh experiments/phase1_train.py --config configs/phase1_jepa.yaml --kind jepa
-#   tools/wsl/py.sh experiments/phase1_train.py --config configs/phase1_jepa.yaml --kind supervised
-#   tools/wsl/py.sh experiments/phase1_probes.py --config configs/phase1_jepa.yaml --checkpoints <jepa.pt> <supervised.pt>
+#   tools/wsl/py.sh experiments/phase1_train.py --config configs/phase1_jepa_v1.yaml --kind jepa
+#   tools/wsl/py.sh experiments/phase1_train.py --config configs/phase1_jepa_v1.yaml --kind supervised
+#   tools/wsl/py.sh experiments/phase1_probes.py --config configs/phase1_jepa_v1.yaml --checkpoints <jepa.pt> <supervised.pt>
 name: phase1_jepa_v1
-dataset: data/phase0_v1            # v1 data (RODEO glue draw, constraint_fraction 0.3), on the compute machine
+dataset: data/phase0_v1            # v1 data (configs/phase0_data_v1.yaml: RODEO glue draw, constraint_fraction 0.3)
 limits: {train: null, val: null, test: null}   # at most this many scenes per split (null: all)
 model:
   dim: 128
