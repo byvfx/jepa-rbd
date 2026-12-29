@@ -4,7 +4,8 @@
 probe can read contacts and broken glue from better than two baselines: a randomly initialised encoder of the same
 size, and a supervised next-state model with the same encoder (HANDOFF §1, §7). **It does not.** On contacts it leads,
 by thin margins. On broken glue it is last on its own test split, with both datasets. The owner decided to write it up
-and stop (HANDOFF §9).
+and stop (HANDOFF §9). A later check with three seeds and error bars is at the end: the failure on glue holds against the
+supervised model, not against the random encoder.
 
 Everything below is from configs in `configs/` and results under `results/`; the run-by-run log is `EXPERIMENTS.md`.
 Losing rows and bad scenes are kept on purpose.
@@ -108,3 +109,36 @@ supervised model and 39–41 for the random encoder), without a VICReg term.
 | videos (laptop only, gitignored) | the same folders, one mp4 per scene |
 | datasets | v2 summary `results/2026-12-28_phase0_data/metrics.json`; v1 counts in `EXPERIMENTS.md` (2026-12-25); data gitignored |
 | checkpoints (gitignored) | `checkpoints/2026-12-25_phase1_jepa_v1_*.pt`, `checkpoints/2026-12-28_phase1_jepa_*.pt` |
+
+## Addition, 2026-12-28: is the result solid?
+
+Checked after the report was closed: training seeds 1 and 2 for both models, 95% intervals from resampling whole test
+scenes, and two references for the broken-glue label. The rule was fixed before scoring: "better" or "worse" only if the
+whole interval is on that side of zero. Config `configs/phase1_gate_check.yaml`, tables (all probes, both test sets) in
+`results/2026-12-28_phase1_gate_check/probes.md`. **The gate still fails on its own test split; Phase 1 stays stopped.**
+
+| JEPA minus baseline, AUROC, mean of 3 seeds | own test split | RODEO's 92 scenes |
+|---|---|---|
+| contact, against random | +0.044 [+0.021, +0.070] better | +0.050 [+0.044, +0.086] better |
+| contact, against supervised | +0.018 [−0.006, +0.041] undecided | +0.042 [+0.033, +0.080] better |
+| broken glue, against random | −0.034 [−0.078, +0.010] undecided | +0.056 [+0.036, +0.076] better |
+| broken glue, against supervised | **−0.094 [−0.159, −0.025] worse** | +0.140 [+0.097, +0.182] better |
+
+What this changes in the report above:
+
+- **Broken glue: the failure holds, for a narrower reason.** The supervised model is better in every seed (0.803, 0.854,
+  0.837 against 0.713, 0.732, 0.764). "Last" does not hold up: against the random encoder it is undecided.
+- **Contacts: the lead over the random encoder is real; over the supervised model it is not shown.** The JEPA is ahead in
+  all three seeds, but the interval includes zero.
+- **Ground contact and rest stay below the random encoder and the supervised model** on both test sets, with intervals
+  clear of zero.
+- **The glue label is in the geometry, but hardly in one frame.** How far a bond has opened from its rest layout scores
+  0.984; the models never see that layout. A small network trained on one frame's raw inputs scores 0.784 (a larger one
+  might read more). Broken bonds open by less than 10 mm score near chance for every representation (0.52–0.65).
+- **The pass on RODEO's scenes is mostly about scenes, not bonds.** Comparing bonds only within a scene, the JEPA's glue
+  lead is +0.020 [−0.002, +0.042] over random and +0.007 [−0.016, +0.031] over supervised, and the raw features beat it
+  (−0.045 [−0.064, −0.028]).
+
+Limits: three seeds, and the intervals cover the choice of test scenes, not the seed or the 400 probe-training scenes. Only 28
+own test scenes have breaks. Many of RODEO's glued scenes are variants of each other, so the intervals there are too narrow.
+Seed 0 was trained on the compute machine, seeds 1 and 2 on the laptop. The Houdini split is still not probed.

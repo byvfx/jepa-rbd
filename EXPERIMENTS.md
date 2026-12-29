@@ -160,3 +160,21 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - Verdict: no collapse and first on contacts by 0.003–0.033, but last on broken glue on its own test split (v1 0.774,
   v2 0.713), last on ground contact, and behind constant velocity on next position. One seed per model; the Houdini split
   was never probed; Phase 2 not started.
+
+## 2026-12-28 · Phase 1 · Gate check: three seeds, scene-level error bars, glue references
+- Laptop (RTX 4000 Ada), `configs/phase1_gate_check.yaml`, `data/phase0_v2`. Seeds 1 and 2 trained on the laptop with
+  `phase1_train.py --seed N` (same config: 2,992 train scenes, 1.64 M parameters, 20k steps; JEPA 752 and 728 s, supervised
+  469 and 470 s); seed 0 is the compute machine's. Scoring 356 s for the encoders. Seed 0 reproduces the published AUROCs.
+  Tables in `results/2026-12-28_phase1_gate_check/probes.md`. The pass/fail rule was fixed in the config before scoring.
+- Own test split, JEPA − baseline, mean of 3 seeds [95%, whole scenes resampled]: contact +0.044 [+0.021, +0.070]
+  against random, +0.018 [−0.006, +0.041] against supervised; broken glue −0.034 [−0.078, +0.010] against random, −0.094
+  [−0.159, −0.025] against supervised. **The gate fails**, on glue against the supervised model; the JEPA's best seed
+  (0.764) is below the supervised model's worst (0.803). "Last on glue" is not established against the random encoder.
+- With seed 0 alone the verdicts on glue were the other way round (worse than random, undecided against supervised), so
+  one seed was not enough to say which baseline beats it.
+- Glue label: the bond's opening from its rest layout scores 0.984, so geometry holds the label, but no model sees that
+  layout. A small network on one frame's raw inputs scores 0.784, near every representation (0.74–0.83). Only 28 of
+  the 63 glued test scenes break.
+- RODEO's scenes: the gate passes on all four, but within a scene the glue lead is gone (+0.020 [−0.002, +0.042] random,
+  +0.007 [−0.016, +0.031] supervised) and raw features are better (−0.045). Many of these scenes are variants of each
+  other (`slab_break_s*`), so their intervals are too narrow.

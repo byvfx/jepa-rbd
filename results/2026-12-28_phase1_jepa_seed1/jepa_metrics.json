@@ -1,0 +1,88 @@
+{
+ "kind": "jepa",
+ "checkpoint": "/mnt/c/jepa-rbd/checkpoints/2026-12-28_phase1_jepa_seed1_jepa.pt",
+ "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+ "parameters": 1641096,
+ "steps": 20000,
+ "batch": 64,
+ "wall_seconds": 752.2943537029787,
+ "seed": 1,
+ "dataset": {
+  "path": "data/phase0_v2",
+  "train": {
+   "scenes": 2992,
+   "transitions": 359040,
+   "families": {
+    "stack": 709,
+    "drop": 262,
+    "glued": 877,
+    "wall": 299,
+    "pile": 554,
+    "springs": 291
+   }
+  },
+  "val": {
+   "scenes": 200,
+   "transitions": 24000,
+   "families": {
+    "stack": 52,
+    "springs": 13,
+    "drop": 21,
+    "pile": 37,
+    "glued": 58,
+    "wall": 19
+   }
+  }
+ },
+ "final_val": {
+  "step": 20000,
+  "split": "val",
+  "latent_loss": 0.007925926824100316,
+  "z_erank": 64.5354061126709,
+  "z_std": 0.8892275094985962,
+  "target_erank": 64.02929649353027,
+  "target_std": 0.8924138575792313,
+  "pred_erank": 61.40790328979492,
+  "pred_std": 0.8857193320989609
+ },
+ "config": {
+  "name": "phase1_jepa_seed1",
+  "dataset": "data/phase0_v2",
+  "limits": {
+   "train": null,
+   "val": null,
+   "test": null
+  },
+  "model": {
+   "dim": 128,
+   "depth": 4,
+   "heads": 4,
+   "predictor_depth": 4,
+   "vicreg_weight": 0.0
+  },
+  "train": {
+   "seed": 1,
+   "steps": 20000,
+   "batch": 64,
+   "lr": 0.0003,
+   "weight_decay": 0.05,
+   "warmup": 1000,
+   "ema": [
+    0.996,
+    1.0
+   ],
+   "eval_every": 1000,
+   "val_batches": 20,
+   "workers": 4
+  },
+  "probes": {
+   "seed": 0,
+   "frame_every": 8,
+   "scenes": {
+    "train": 400,
+    "val": 100,
+    "test": 200
+   }
+  }
+ }
+}

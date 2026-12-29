@@ -1,0 +1,25 @@
+# Is the Phase 1 gate result solid? (results/2026-12-28_phase1_report/summary.md, "Open questions"). Three training seeds a
+# model, scene-level error bars, and references for the broken-glue label. The gate and its metric (pooled AUROC on
+# contact and broken glue, against the random encoder and the supervised model) are unchanged.
+#   tools/wsl/py.sh experiments/phase1_gate_check.py --config configs/phase1_gate_check.yaml
+# Reading, fixed before any result: JEPA − baseline, averaged over the seeds, with a 95% interval from resampling test
+# scenes. Interval above 0: better. Below 0: worse. Otherwise undecided. The gate passes only if all four comparisons on
+# the own test split (contact and glue, against random and supervised) are "better"; one "worse" fails it.
+name: phase1_gate_check
+base: configs/phase1_jepa.yaml       # dataset, model size, probe scenes and frames
+checkpoints:                         # one per training seed 0, 1, 2 (seed 0: compute machine; 1 and 2: laptop)
+  jepa:
+    - checkpoints/2026-12-28_phase1_jepa_jepa.pt
+    - checkpoints/2026-12-28_phase1_jepa_seed1_jepa.pt
+    - checkpoints/2026-12-28_phase1_jepa_seed2_jepa.pt
+  supervised:
+    - checkpoints/2026-12-28_phase1_jepa_supervised.pt
+    - checkpoints/2026-12-28_phase1_jepa_seed1_supervised.pt
+    - checkpoints/2026-12-28_phase1_jepa_seed2_supervised.pt
+random_seeds: [0, 1, 2]              # untrained encoders; 0 is the one in the report
+pair_mlp_seeds: [0, 1, 2]
+tests:
+  own: data/phase0_v2/test
+  rodeo_scenes: data/rodeo_scenes/rodeo_scenes
+bootstrap: {replicates: 10000, seed: 0}
+opening_bins_mm: [0, 1, 10, 100, .inf]   # broken bonds by how far the pair has come apart

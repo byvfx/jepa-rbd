@@ -9,7 +9,7 @@ Training data comes from [RODEO](https://github.com/byvfx/rodeo) (seeded rollout
 fracture). Houdini exports (RODEO and Bullet runs of production scenes) come in through RODEO's bridge as a test set
 only. RODEO is a dependency: this repo does not copy its code.
 
-> **Status: Phase 0 of 3 (data pipeline), nothing trained yet.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
+> **Status: Phase 1 of 3 closed, its gate failed; Phase 2 not started.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Setup
 
@@ -66,6 +66,8 @@ bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa         # configs/p
 bash tools/wsl/py.sh experiments/phase1_train.py --kind supervised   # the same encoder, regressing the next state
 bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints checkpoints/<jepa>.pt checkpoints/<supervised>.pt
 bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints ... --test data/rodeo_scenes/rodeo_scenes  # RODEO's scenes
+bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa --seed 1 # another training seed, outputs named _seed1
+bash tools/wsl/py.sh experiments/phase1_gate_check.py                # configs/phase1_gate_check.yaml: 3 seeds, error bars
 ```
 
 Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the
@@ -91,6 +93,13 @@ against 0.824 supervised) but is last on broken glue (0.713 against 0.803 superv
 RODEO's scenes (`results/2026-12-28_phase1_jepa_rodeo_scenes_laptop/probes.md`) it passes: contact 0.825 against
 0.792, glue 0.890 against 0.733, level with the raw features (0.891). Next position one frame ahead trails constant
 velocity everywhere. On a machine without the editable installs, set `PYTHONPATH` to both checkouts (`/mnt/c/jepa-rbd:/mnt/c/rodeo`).
+
+Is that result solid (2026-12-28, `configs/phase1_gate_check.yaml`, `results/2026-12-28_phase1_gate_check/probes.md`)?
+With three training seeds and 95% intervals from resampling whole test scenes, the gate still fails on its own test
+split: on broken glue the JEPA is 0.094 [0.025, 0.159] below the supervised model, and undecided against the random
+encoder. On contacts it beats the random encoder, but its lead over the supervised model (+0.018) is within the error.
+`jepa_rbd/probes/gate.py` has the bootstrap and two references for the glue label: how far a bond has opened from its rest
+layout (0.984, but no model sees that layout) and a small network on one frame's raw inputs (0.784).
 
 ## Layout
 

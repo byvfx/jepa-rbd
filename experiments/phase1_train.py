@@ -1,7 +1,8 @@
 """Phase 1: train the JEPA or the supervised baseline (configs/phase1_jepa.yaml).
 
-    python experiments/phase1_train.py --config configs/phase1_jepa.yaml --kind jepa|supervised [--steps N]
+    python experiments/phase1_train.py --config configs/phase1_jepa.yaml --kind jepa|supervised [--steps N] [--seed N]
 
+`--seed N` replaces the config's train.seed and adds _seedN to <name>.
 Writes checkpoints/<date>_<name>_<kind>.pt and results/<date>_<name>/<kind>_log.jsonl (training and validation
 losses, latent effective rank and std) and <kind>_metrics.json (GPU, dataset counts, model size, steps, wall time).
 """
@@ -35,10 +36,14 @@ def main():
     ap.add_argument("--config", default=str(REPO / "configs/phase1_jepa.yaml"))
     ap.add_argument("--kind", choices=["jepa", "supervised"], required=True)
     ap.add_argument("--steps", type=int, default=None, help="override train.steps (a smoke run)")
+    ap.add_argument("--seed", type=int, default=None, help="override train.seed; outputs get the suffix _seed<N>")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
     tc = cfg["train"]
+    if args.seed is not None:
+        tc["seed"] = args.seed
+        cfg["name"] += f"_seed{args.seed}"
     steps = args.steps or tc["steps"]
 
     from jepa_rbd.data.transitions import Transitions, collate, load_scenes, split_paths
