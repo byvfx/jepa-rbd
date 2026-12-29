@@ -1,0 +1,88 @@
+# Phase 1 audit (docs/audit_2026-12-28/audit.md §3): do the gate's conclusions depend on how a probe reads a pair of
+# bodies, on how scenes are averaged, and on where in the encoder it reads; and how close is one-step training to
+# repeating the present?
+#   tools/wsl/py.sh experiments/phase1_audit.py --config configs/phase1_audit.yaml
+# The Phase 1 gate and its metric are unchanged (configs/phase1_gate_check.yaml: readout sum_prod, pooled AUROC, own
+# test split, against the random encoder and the supervised model). This run reports beside it.
+#
+# Reading, written and committed before this run. It is not blind: a scratch version
+# (docs/audit_2026-12-28/diag_probe_choices.py: the same checkpoints, no intervals, one random encoder, the other
+# readouts on the own test split only) was seen first, and the claims below come from it. This run decides whether they
+# hold with three seeds a model and scene-level intervals. The `open` comparisons were not in the scratch run.
+#   A difference is a mean over seeds with a 95% interval from resampling whole scenes: "better" or "worse" only if the
+#   whole interval is on that side of zero, otherwise "undecided" (jepa_rbd.probes.gate.verdict).
+#   A claim holds if every comparison under it comes out as expected, fails if any comes out the opposite way, and is
+#   undecided otherwise. `not_better` expects "worse" or "undecided".
+name: phase1_audit
+gate_check: configs/phase1_gate_check.yaml   # checkpoints (3 seeds a model), random seeds, test sets, bootstrap, base config
+reproduces: results/2026-12-28_phase1_gate_check/metrics.json   # sum_prod must give these per-seed AUROCs again
+readouts:                                    # jepa_rbd.probes.linear.READOUTS, and the probes fitted under each
+  sum_prod: [contact, glue_broken, ground, rest]   # the gate's: [z_i + z_j, z_i * z_j]
+  absdiff_prod: [contact, glue_broken]             # [|z_i - z_j|, z_i * z_j]
+  sum_absdiff_prod: [contact, glue_broken]         # the gate's plus |z_i - z_j|
+layers: [0, 1, 2, 3]                         # Encoder.hidden: tokens after this many blocks (0: each body alone), read with sum_prod
+online_encoder: true                         # the JEPA's online encoder beside its EMA target (the one the gate reads)
+copy: {split: val, batch: 256}               # every transition of the split, all its scenes
+max_rows: 200000                             # body pairs scored at a time
+
+# a and b are [representation, readout]; representations are raw, random, jepa, supervised, jepa_online, and
+# <kind>@<layer> for the layers above. The comparison is a - b.
+claims:
+  C1_the_gate_readout_hides_pair_information:
+    text: The raw inputs read contacts and broken glue better once the readout has a difference term.
+    comparisons:
+      - {test: own, probe: contact, metric: pooled, a: [raw, sum_absdiff_prod], b: [raw, sum_prod], expect: better}
+      - {test: own, probe: glue_broken, metric: pooled, a: [raw, sum_absdiff_prod], b: [raw, sum_prod], expect: better}
+  C2_the_contact_lead_depends_on_the_readout:
+    text: With the difference term the JEPA no longer beats the random encoder or the supervised model on contacts.
+    comparisons:
+      - {test: own, probe: contact, metric: pooled, a: [jepa, sum_absdiff_prod], b: [random, sum_absdiff_prod], expect: not_better}
+      - {test: own, probe: contact, metric: pooled, a: [jepa, sum_absdiff_prod], b: [supervised, sum_absdiff_prod], expect: not_better}
+  C3_the_gate_fails_on_glue_under_the_wider_readout_too:
+    text: With the difference term the JEPA is still worse than the supervised model on broken glue.
+    comparisons:
+      - {test: own, probe: glue_broken, metric: pooled, a: [jepa, sum_absdiff_prod], b: [supervised, sum_absdiff_prod], expect: worse}
+  C4_no_encoder_beats_its_own_inputs_on_pair_labels:
+    text: With the difference term the raw inputs read contacts and broken glue better than every encoder's latents.
+    comparisons:
+      - {test: own, probe: contact, metric: pooled, a: [raw, sum_absdiff_prod], b: [random, sum_absdiff_prod], expect: better}
+      - {test: own, probe: contact, metric: pooled, a: [raw, sum_absdiff_prod], b: [jepa, sum_absdiff_prod], expect: better}
+      - {test: own, probe: contact, metric: pooled, a: [raw, sum_absdiff_prod], b: [supervised, sum_absdiff_prod], expect: better}
+      - {test: own, probe: glue_broken, metric: pooled, a: [raw, sum_absdiff_prod], b: [random, sum_absdiff_prod], expect: better}
+      - {test: own, probe: glue_broken, metric: pooled, a: [raw, sum_absdiff_prod], b: [jepa, sum_absdiff_prod], expect: better}
+      - {test: own, probe: glue_broken, metric: pooled, a: [raw, sum_absdiff_prod], b: [supervised, sum_absdiff_prod], expect: better}
+  C5_per_scene_the_supervised_model_leads_on_contacts_with_the_gate_readout:
+    text: The JEPA's contact lead is in the pooling. One vote a scene, the supervised model is ahead with the gate's own readout.
+    comparisons:
+      - {test: own, probe: contact, metric: per_scene, a: [jepa, sum_prod], b: [supervised, sum_prod], expect: worse}
+  C6_the_jepa_loses_ground_contact_with_depth:
+    text: Ground contact is read better from the JEPA's body embedding than from its final latent.
+    comparisons:
+      - {test: own, probe: ground, metric: pooled, a: [jepa@0, sum_prod], b: [jepa, sum_prod], expect: better}
+  C7_reading_the_online_encoder_does_not_change_the_gate:
+    text: Read from the JEPA's online encoder instead of its EMA target, the gate comes out the same (worse than supervised on glue, not better on contacts).
+    comparisons:
+      - {test: own, probe: glue_broken, metric: pooled, a: [jepa_online, sum_prod], b: [supervised, sum_prod], expect: worse}
+      - {test: own, probe: contact, metric: pooled, a: [jepa_online, sum_prod], b: [supervised, sum_prod], expect: not_better}
+
+# C8, on the copy part (every JEPA seed, intervals from resampling val scenes): the one-step target is close to a copy.
+copy_claim:
+  text: Repeating the current latent leaves under 5% of the target's variance, the predictor removes under 10% of what is left, and zeroing the action costs under 1%.
+  explained_by_repeat_min: 0.95              # 1 - MSE(repeat) / variance of the target latent
+  predictor_over_repeat_min: 0.90            # MSE(predictor) / MSE(repeat), all bodies
+  no_action_over_predictor_max: 1.01         # MSE(predictor, action zeroed) / MSE(predictor), all bodies
+
+# Not seen before this run; reported with their verdicts, no expectation.
+open:
+  - {test: rodeo_scenes, probe: contact, metric: pooled, a: [jepa, sum_absdiff_prod], b: [random, sum_absdiff_prod]}
+  - {test: rodeo_scenes, probe: contact, metric: pooled, a: [jepa, sum_absdiff_prod], b: [supervised, sum_absdiff_prod]}
+  - {test: rodeo_scenes, probe: glue_broken, metric: pooled, a: [jepa, sum_absdiff_prod], b: [random, sum_absdiff_prod]}
+  - {test: rodeo_scenes, probe: glue_broken, metric: pooled, a: [jepa, sum_absdiff_prod], b: [supervised, sum_absdiff_prod]}
+  - {test: rodeo_scenes, probe: contact, metric: pooled, a: [raw, sum_absdiff_prod], b: [jepa, sum_absdiff_prod]}
+  - {test: rodeo_scenes, probe: glue_broken, metric: pooled, a: [raw, sum_absdiff_prod], b: [jepa, sum_absdiff_prod]}
+  - {test: own, probe: contact, metric: per_scene, a: [jepa, sum_absdiff_prod], b: [supervised, sum_absdiff_prod]}
+  - {test: own, probe: glue_broken, metric: per_scene, a: [jepa, sum_absdiff_prod], b: [supervised, sum_absdiff_prod]}
+  - {test: own, probe: glue_broken, metric: pooled, a: [jepa, sum_absdiff_prod], b: [random, sum_absdiff_prod]}
+  - {test: own, probe: rest, metric: pooled, a: [jepa@0, sum_prod], b: [jepa, sum_prod]}
+  - {test: own, probe: contact, metric: pooled, a: [supervised@0, sum_prod], b: [supervised, sum_prod]}
+  - {test: own, probe: glue_broken, metric: pooled, a: [supervised@0, sum_prod], b: [supervised, sum_prod]}
