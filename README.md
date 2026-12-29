@@ -58,6 +58,9 @@ impact ball's mass are wrong; `ram` (a driven ball) is left out. The joint scene
 
 ## Phase 1
 
+**Status (2026-12-28): stopped.** The Phase 1 gate fails on broken glue on its own test split with both datasets; the
+write-up, with every losing row, is [`results/2026-12-28_phase1_report/summary.md`](results/2026-12-28_phase1_report/summary.md).
+
 ```bash
 bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa         # configs/phase1_jepa.yaml
 bash tools/wsl/py.sh experiments/phase1_train.py --kind supervised   # the same encoder, regressing the next state

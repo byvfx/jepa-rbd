@@ -135,6 +135,7 @@ Stop at each phase boundary and report a table plus videos.
 | RODEO (2026-12-21) | Dependency, editable install into the same WSL env; nothing copied |
 | First input (2026-12-21) | Per-body state tensors; renders only in optional Phase 3 |
 | Training source (2026-12-22) | RODEO rollouts only. Bullet runs stay in the `houdini` test split; no Bullet training data for now |
+| Phase 1 gate (2026-12-28) | Fails on broken glue on its own test split with v1 and v2 data; written up in `results/2026-12-28_phase1_report/summary.md`. Phase 1 stops; Phase 2 not started |
 
 ## 10. Unknowns to verify early
 

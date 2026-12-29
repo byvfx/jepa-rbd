@@ -153,3 +153,10 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - Worst scenes: contact glass_drop 0.15, wall_hold 0.30, chain_hard 0.35; glue slab_break_s8 0.36, glass_drop 0.48;
   rest cone_motor 0.36, cone_free 0.44. Below chance: contact 5 of 87 scenes, glue 2 of 46, rest 5 of 90. Best: wall
   breaks for glue (0.88–0.91), stacks and beams for contact (0.94–0.99).
+
+## 2026-12-28 · Phase 1 · Closed: gate fails, written up, stopped
+- The owner's call after the v2 run: write it up and stop. Report in `results/2026-12-28_phase1_report/summary.md`
+  (gate table over v1/v2 and both test sets, failures, open questions); decision added to HANDOFF §9.
+- Verdict: no collapse and first on contacts by 0.003–0.033, but last on broken glue on its own test split (v1 0.774,
+  v2 0.713), last on ground contact, and behind constant velocity on next position. One seed per model; the Houdini split
+  was never probed; Phase 2 not started.
