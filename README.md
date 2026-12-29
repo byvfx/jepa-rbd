@@ -67,8 +67,9 @@ impact ball's mass are wrong; `ram` (a driven ball) is left out. The joint scene
 
 ## Phase 1
 
-**Status (2026-12-28): stopped.** The Phase 1 gate fails on broken glue on its own test split with both datasets; the
-write-up, with every losing row, is [`results/2026-12-28_phase1_report/summary.md`](results/2026-12-28_phase1_report/summary.md).
+**Status (2026-12-29): stopped.** The Phase 1 gate fails on broken glue on its own test split with both datasets, and
+training to predict 4 or 16 frames ahead does not get it passed; the write-up, with every losing row, is
+[`results/2026-12-28_phase1_report/summary.md`](results/2026-12-28_phase1_report/summary.md).
 
 ```bash
 bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa         # configs/phase1_jepa.yaml
@@ -157,6 +158,24 @@ readings committed before the run and not tried in scratch first.
 - **Probe data** (50 to 800 scenes). The gate fails at every size. Three verdicts cross "undecided" between 400 and 800
   scenes and none changes sign; the one that weakens a claim above is contacts with the wider readout, where the JEPA is
   −0.010 [−0.023, +0.000] against the random encoder at 800 scenes (undecided) instead of −0.017 (worse) at 400.
+
+Does predicting further ahead help (2026-12-29, `configs/phase1_horizon.yaml`,
+`results/2026-12-29_phase1_horizon/probes.md`, figure `horizon.png`)? Some, but no horizon passes the gate. The JEPA and
+the supervised model were trained to predict 1, 4 and 16 frames ahead, three seeds each, by a rule committed before
+training. Own test split:
+
+| pooled AUROC, mean of 3 seeds | raw inputs | random | JEPA 1 / 4 / 16 | supervised 1 / 4 / 16 |
+|---|---|---|---|---|
+| contact, gate's readout | 0.799 | 0.791 | 0.835 / 0.843 / 0.859 | 0.817 / 0.824 / 0.795 |
+| broken glue, gate's readout | 0.813 | 0.771 | 0.737 / 0.763 / 0.801 | 0.831 / 0.819 / 0.803 |
+| contact, with the difference | 0.962 | 0.906 | 0.889 / 0.889 / 0.895 | 0.897 / 0.899 / 0.861 |
+| broken glue, with the difference | 0.940 | 0.830 | 0.788 / 0.793 / 0.815 | 0.862 / 0.854 / 0.840 |
+
+With the gate's readout, the JEPA trained at 16 frames is better than the random encoder and the supervised model on
+contacts, and undecided against both on broken glue, so the gate is not passed. Its gain over one-step training is
+decided on both labels with that readout (+0.024 [+0.010, +0.037] and +0.064 [+0.008, +0.122]) and on neither with the
+difference term. There the raw inputs still beat every encoder, and on glue the JEPA is still worse than the one-step
+supervised model (−0.047 [−0.087, −0.012]).
 
 ## Layout
 

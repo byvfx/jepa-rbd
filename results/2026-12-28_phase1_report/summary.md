@@ -311,3 +311,48 @@ All three cross "undecided" and none changes sign.
 Limits: the Houdini split is 12 scenes and no claim was fixed for it in advance. Intervals cover the test scenes, not
 the seeds or the choice of probe scenes. "Before the break" used single frames and 28 breaking scenes. Still open from
 the list above: why glue reads better on RODEO's scenes than on the own test split, and Phase 2's rollouts.
+
+## Addition, 2026-12-29: the prediction horizon
+
+The one training ablation of the closing pass. One-step training is close to copying, so the JEPA and the supervised model
+were also trained to predict 4 and 16 frames ahead (67 and 267 ms), three seeds each, with nothing else changed; the
+predictor gets the sum of the kicks inside the window. Config `configs/phase1_horizon.yaml`, tables in
+`results/2026-12-29_phase1_horizon/probes.md`, figure `horizon.png` there. Laptop (RTX 4000 Ada), about 2 h 10 min. The
+rule was committed before any of the longer-horizon models was trained (`3452896`), and the gate and its metric are
+unchanged. **No horizon passes the gate, so the Phase 1 verdict stands.**
+
+| horizon | gate | gate against the supervised model of the same horizon |
+|---|---|---|
+| 1 | fails | fails |
+| 4 | not passed, undecided | fails |
+| 16 | not passed, undecided | not passed, undecided |
+
+| own test split, gate's readout, pooled | horizon 1 | horizon 4 | horizon 16 |
+|---|---|---|---|
+| contact: JEPA (raw 0.799, random 0.791) | 0.835 | 0.843 | 0.859 |
+| contact: supervised | 0.817 | 0.824 | 0.795 |
+| contact: JEPA − random | +0.044 [+0.021, +0.071] better | +0.052 [+0.026, +0.081] better | +0.068 [+0.041, +0.099] better |
+| contact: JEPA − supervised, one step | +0.018 [−0.005, +0.041] undecided | +0.026 [+0.000, +0.051] better | +0.042 [+0.018, +0.067] better |
+| broken glue: JEPA (raw 0.813, random 0.771) | 0.737 | 0.763 | 0.801 |
+| broken glue: supervised | 0.831 | 0.819 | 0.803 |
+| broken glue: JEPA − random | −0.033 [−0.078, +0.011] undecided | −0.008 [−0.076, +0.052] undecided | +0.030 [−0.028, +0.085] undecided |
+| broken glue: JEPA − supervised, one step | −0.094 [−0.158, −0.025] worse | −0.068 [−0.135, +0.006] undecided | −0.030 [−0.085, +0.024] undecided |
+
+- **What improved.** At 16 frames the JEPA gains on both labels with the gate's readout (+0.024 [+0.010, +0.037] and
+  +0.064 [+0.008, +0.122]), more than the supervised model does. Its contact lead over the supervised model, undecided
+  at one step, is decided. On RODEO's scenes it leads the random encoder and the supervised models on contacts under both
+  readouts and both ways of averaging.
+- **What did not.** With `|z_i − z_j|` in the readout neither gain is decided, and the raw inputs stay ahead of every
+  encoder (contact 0.962 against 0.895, glue 0.940 against 0.815). On glue with that readout the JEPA is still worse than
+  the one-step supervised model (−0.047 [−0.087, −0.012]). The glue gain is gone with one vote a scene (+0.009, undecided)
+  and does not appear on RODEO's scenes (−0.007). Ground contact is still read worst from the JEPA (0.938; raw 0.988,
+  random 0.977), and on rest the supervised model gains more (0.890 → 0.936 against 0.847 → 0.862).
+- **Part of the JEPA's relative gain is the supervised model's loss**: at 16 frames that model is worse on contacts than
+  at one step (−0.022 [−0.039, −0.007]).
+- **The task became less of a copy**: repeating the current latent explains 98%, 94% and 86–87% of the target's variance at
+  1, 4 and 16 frames, and the predictor's error falls from 0.95–0.96 to 0.76–0.77 of the repeat's. On slow bodies it is
+  still only level with repeating.
+
+Limits: 63 glued test scenes leave intervals about 0.1 wide on glue, too wide to settle a difference of 0.03. The glue
+seeds at 16 frames spread from 0.751 to 0.827 and the intervals do not cover that. The test split has been used
+many times. Horizons above 16 were not tried.

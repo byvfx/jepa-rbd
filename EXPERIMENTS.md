@@ -276,3 +276,45 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   size. In the JEPA's favour, and new: contacts on the Houdini runs, pooled. Limits: 12 Houdini scenes at 24 fps
   against training data at 60; intervals cover test scenes, not seeds or the probe scenes; "before the break" was probed
   on single frames, not with rollouts.
+
+## 2026-12-29 · Phase 1 · Prediction horizon: training at 1, 4 and 16 frames ahead
+- Laptop (RTX 4000 Ada), `configs/phase1_horizon.yaml`, `experiments/phase1_horizon.py --jobs 3`: JEPA and supervised
+  model at horizons 1, 4 and 16 (17, 67, 267 ms), seeds 0 to 2, otherwise `configs/phase1_jepa.yaml` (`data/phase0_v2`,
+  1.64 M parameters, 20k steps, batch 64). 14 new trainings; horizon 1 seeds 1 and 2 are the gate check's, seed 0 was
+  retrained here because the gate check's came from the compute machine. About 2 h 10 min in all; a run's own wall time
+  (693 to 2,314 s) is inflated by three sharing the GPU. torch 2.14.1+cu126. Results in
+  `results/2026-12-29_phase1_horizon/` (`probes.md`, `metrics.json`, `horizon.png`). The rule was committed before any
+  horizon-4 or horizon-16 model was trained (`3452896`). Raw, random and horizon 1 seeds 1 and 2 give the audit's
+  per-seed AUROCs again exactly; seed 0 agrees between the two machines within 0.002.
+- **By the rule the verdict does not change: no horizon passes the gate.** Horizon 1 fails, horizon 4 is undecided and
+  fails against the supervised model of its own horizon, horizon 16 is undecided on both. No seed collapses (lowest
+  target rank on val 20.7, limit 10). Gate metric, own test split:
+
+  | JEPA − | horizon 1 | horizon 4 | horizon 16 |
+  |---|---|---|---|
+  | contact: random | +0.044 [+0.021, +0.071] better | +0.052 [+0.026, +0.081] better | +0.068 [+0.041, +0.099] better |
+  | contact: supervised, one step | +0.018 [−0.005, +0.041] undecided | +0.026 [+0.000, +0.051] better | +0.042 [+0.018, +0.067] better |
+  | contact: supervised, same horizon | as above | +0.019 [−0.001, +0.038] undecided | +0.064 [+0.039, +0.091] better |
+  | glue: random | −0.033 [−0.078, +0.011] undecided | −0.008 [−0.076, +0.052] undecided | +0.030 [−0.028, +0.085] undecided |
+  | glue: supervised, one step | −0.094 [−0.158, −0.025] worse | −0.068 [−0.135, +0.006] undecided | −0.030 [−0.085, +0.024] undecided |
+  | glue: supervised, same horizon | as above | −0.056 [−0.110, −0.006] worse | −0.002 [−0.045, +0.035] undecided |
+
+- **16 frames helps the JEPA with the gate's readout (R4), on both labels**: contact 0.835 → 0.859 (+0.024 [+0.010,
+  +0.037]), glue 0.737 → 0.801 (+0.064 [+0.008, +0.122]). Both gains are better than the supervised model's (+0.046,
+  +0.091 [+0.001, +0.169]), in part because that model gets worse on contact (−0.022 [−0.039, −0.007]). 4 frames: undecided.
+- **It does not hold everywhere.** With `|z_i − z_j|` added neither gain is decided (+0.006, +0.026), the raw inputs stay
+  ahead (contact 0.962 against 0.895, glue 0.940 against 0.815), and on glue the JEPA is still worse than the one-step
+  supervised model (−0.047 [−0.087, −0.012]). With one vote a scene the contact gain holds (+0.062 [+0.041, +0.082]) and
+  the glue gain does not (+0.009, undecided). The glue seeds are 0.751, 0.825, 0.827, and the intervals do not cover seeds.
+- **RODEO's scenes (decides nothing).** Contact at horizon 16: the JEPA is better than the random encoder and the
+  one-step and 16-frame supervised models under both readouts, pooled and with one vote a scene; at horizon 1 it was undecided with the wider
+  readout. Raw is still ahead there (0.978 against 0.889). Glue gains nothing pooled (−0.007 under both readouts), and
+  with the wider readout and one vote a scene the JEPA is worse than random (−0.044) and one-step supervised (−0.040).
+- **Ground and rest, own split.** Ground 0.923 → 0.938, still below everything else (raw and one-step supervised 0.988,
+  random 0.977). Rest 0.847 → 0.862, while the supervised model goes 0.890 → 0.936.
+- **The task is less of a copy.** Repeating the current latent explains 98%, 94% and 86–87% of the target's variance at 1,
+  4 and 16 frames; the predictor's error is 0.95–0.96, 0.82–0.84 and 0.76–0.77 of the repeat's. On slow bodies it stops
+  being worse than repeating (1.20–1.22 → 0.98–1.03) but does not beat it.
+- Conclusion: the longer horizon moves the JEPA the right way and closes most of the glue gap to the supervised model,
+  but does not show a lead on glue, so the Phase 1 gate remains unpassed. Limits: 63 glued test scenes give intervals
+  about 0.1 wide; this test split has been used many times; horizons above 16 were not tried.

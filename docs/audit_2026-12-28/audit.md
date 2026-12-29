@@ -9,7 +9,11 @@
 > **Status, 2026-12-29.** Step 3 is done (`configs/phase1_open_questions.yaml`,
 > `results/2026-12-29_phase1_open_questions/probes.md`): the Houdini split, a "before the break" probe and probe data
 > size, read by a rule committed before the run. The Houdini split gives the JEPA a pooled lead on contacts; the other
-> two change nothing in its favour, and the gate fails at every probe size. Steps 4 to 6 are not started.
+> two change nothing in its favour, and the gate fails at every probe size.
+>
+> Step 4 is done too (`configs/phase1_horizon.yaml`, `results/2026-12-29_phase1_horizon/probes.md`): horizons 1, 4 and 16,
+> three seeds each, rule committed first. 16 frames helps the JEPA with the gate's readout, but no horizon passes the
+> gate, so the verdict stands. Steps 5 and 6 are not started.
 
 Branch `phase1-jepa` at `ec25ef9`, on the laptop (RTX 4000 Ada, Python 3.14.8, torch 2.14.1+cu126), RODEO checkout at
 `02faf7f`. Nothing in the repo was changed by this audit except this folder.
