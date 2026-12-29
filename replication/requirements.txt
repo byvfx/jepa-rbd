@@ -1,0 +1,10 @@
+# What the Phase 1 results were made with, on Python 3.14.8 (Linux, NVIDIA driver 597). Enough for everything except
+# generating data and rendering videos, which need RODEO (tools/wsl/setup_env.sh).
+#   python -m pip install -r replication/requirements.txt && python -m pip install --no-deps -e .
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.14.1+cu126
+numpy==2.5.3
+scipy==1.18.1
+PyYAML==6.0.3
+matplotlib==3.11.2
+pytest==9.2.0

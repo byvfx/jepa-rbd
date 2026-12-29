@@ -213,7 +213,7 @@ def save(model: nn.Module, kind: str, path, **extra) -> None:
 
 
 def load_model(path, device="cpu") -> tuple[nn.Module, dict]:
-    ck = torch.load(path, map_location=device, weights_only=False)
+    ck = torch.load(path, map_location=device, weights_only=True)    # published files: no pickled code
     model = build(ck["kind"], ModelConfig.from_dict(ck["model_config"]))
     model.load_state_dict(ck["state"])
     return model.to(device).eval(), ck

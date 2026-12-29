@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
+pytest.importorskip("rodeo")                                  # generating data needs RODEO, the rest of the repo does not
 cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA (RODEO's contact kernels)")
 
 from jepa_rbd.data.rollouts import RolloutConfig, build_world, glue_strength, unit_strengths  # noqa: E402

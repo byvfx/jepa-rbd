@@ -1,12 +1,14 @@
 """Phase 1 prediction-horizon ablation: the JEPA and the supervised model at 1, 4 and 16 frames (configs/phase1_horizon.yaml).
 
     python experiments/phase1_horizon.py [--config FILE] [--stage all|train|score|report] [--jobs N] [--out DIR] [--limit N]
+                                         [--tag NAME]
 
 train: runs experiments/phase1_train.py for every checkpoint of the config that does not exist yet.
 score: fits the gate check's probes on each representation and scores both test sets, one process and one file in
   <out>/parts/ per representation and seed; finished parts are kept, so a stopped run picks up where it was.
 report: bootstraps the parts together, applies the config's rule, writes metrics.json, probes.md and horizon.png.
 `--jobs N` runs N trainings or N parts at a time; neither affects the other's numbers, only the wall time.
+`--tag NAME` trains and scores a set of your own, named NAME_... instead of <date>_..., and leaves the published models alone.
 `--limit N` is a smoke test of score and report: N scenes a set, 200 resamples (give it an `--out`).
 """
 from __future__ import annotations
@@ -35,7 +37,9 @@ def fmt(d: dict, sign: str = "") -> str:
 
 
 def checkpoint(cfg: dict, kind: str, horizon: int, seed: int) -> Path | None:
-    found = sorted(REPO.glob(cfg["checkpoints"][horizon].format(seed=seed, kind=kind)))
+    """The model whose name starts with the run's tag, or with a date if it has none."""
+    pattern = cfg["checkpoints"][horizon].replace("*", cfg.get("tag") or "????-??-??")
+    found = sorted(REPO.glob(pattern.format(seed=seed, kind=kind)))
     if len(found) > 1:
         raise SystemExit(f"more than one checkpoint for {kind}, horizon {horizon}, seed {seed}: {found}")
     return found[0] if found else None
@@ -72,6 +76,7 @@ def train(cfg: dict, gate: dict, jobs: int, folder: Path) -> None:
                 if checkpoint(cfg, kind, k, seed) is None:
                     cmd = [sys.executable, "-u", str(REPO / "experiments/phase1_train.py"), "--config",
                            str(REPO / gate["base"]), "--kind", kind, "--seed", str(seed)]
+                    cmd += ["--tag", cfg["tag"]] if cfg.get("tag") else []
                     todo.append((f"train {kind} h{k} seed {seed}", cmd + (["--horizon", str(k)] if k != 1 else []),
                                  logs / f"train_{kind}_h{k}_{seed}.log"))
     print(f"{len(todo)} models to train, {jobs} at a time", flush=True)
@@ -218,6 +223,7 @@ def plot(out: dict, folder: Path):
 def report(cfg: dict, gate: dict, base: dict, folder: Path, limit: int | None) -> None:
     from jepa_rbd.probes.audit import bootstrap, difference, ratio, summary
     from jepa_rbd.probes.gate import interval, per_scene, pooled, scene_counts, verdict
+    from jepa_rbd.replicate import versions
 
     reps, bc = {}, dict(gate["bootstrap"])
     if limit:
@@ -301,6 +307,7 @@ def report(cfg: dict, gate: dict, base: dict, folder: Path, limit: int | None) -
                             "model_over_no_change": ratio(s["copy/model"], s["copy/no_change"], counts)} for s in reps[f"supervised_h{k}"]]}
 
     out = {"device": str(reps["raw"][0]["device"]), "config": cfg, "gate_check": gate, "limit": limit, "replicates": bc["replicates"],
+           "versions": versions(),
            "base": {key: base[key] for key in ("name", "dataset", "model", "train", "probes")}, "training": runs,
            "rule": rule, "tests": tests, "copy": copy}
     if not limit:                                              # what was scored before must come out again
@@ -385,12 +392,15 @@ def main():
     ap.add_argument("--jobs", type=int, default=1, help="trainings, or scored parts, at a time")
     ap.add_argument("--part", default=None, help="score this one part (what --stage score starts)")
     ap.add_argument("--limit", type=int, default=None, help="smoke test: N scenes a set, 200 resamples")
+    ap.add_argument("--tag", default=None, help="name of your own set of models; missing ones are trained")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.tag:
+        cfg["tag"] = args.tag
     gate = yaml.safe_load((REPO / cfg["gate_check"]).read_text())
     base = yaml.safe_load((REPO / gate["base"]).read_text())
-    folder = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
+    folder = Path(args.out) if args.out else REPO / "results" / f"{args.tag or date.today().isoformat()}_{cfg['name']}"
     (folder / "parts").mkdir(parents=True, exist_ok=True)
     if args.part:
         score_part(cfg, gate, base, args.part, folder, args.limit)
@@ -399,7 +409,7 @@ def main():
         train(cfg, gate, args.jobs, folder)
     if args.stage in ("all", "score"):
         todo = [n for n in parts_of(cfg, gate) if not (folder / "parts" / f"{n}.npz").exists()]
-        extra = ["--limit", str(args.limit)] if args.limit else []
+        extra = (["--limit", str(args.limit)] if args.limit else []) + (["--tag", args.tag] if args.tag else [])
         print(f"{len(todo)} parts to score, {args.jobs} at a time", flush=True)
         run_all([(f"score {n}", [sys.executable, "-u", __file__, "--config", args.config, "--part", n, "--out", str(folder), *extra],
                   folder / "parts" / f"score_{n}.log") for n in todo], args.jobs)

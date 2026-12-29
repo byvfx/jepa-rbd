@@ -1,4 +1,5 @@
 """Phase 0 data: format, velocities, contact labels, splits, Houdini exports (HANDOFF §7)."""
+import importlib.util
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +11,9 @@ from jepa_rbd.data.format import Trajectory, load
 
 REPO = Path(__file__).resolve().parents[1]
 torch = pytest.importorskip("torch")
-cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA (RODEO's contact kernels)")
+no_rodeo = importlib.util.find_spec("rodeo") is None
+needs_rodeo = pytest.mark.skipif(no_rodeo, reason="needs RODEO")
+cuda = pytest.mark.skipif(no_rodeo or not torch.cuda.is_available(), reason="needs RODEO and CUDA (its contact kernels)")
 
 
 def tiny(S=3, B=2) -> Trajectory:
@@ -59,6 +62,7 @@ def test_manifest_scene_in_one_split():
         splits.check_manifest([e, {**e, "split": "test"}])
 
 
+@needs_rodeo
 def test_angular_velocity_exact_rotation():
     from scipy.spatial.transform import Rotation
     from jepa_rbd.data.bodies import angular_velocity
