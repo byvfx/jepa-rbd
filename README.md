@@ -124,7 +124,8 @@ readout `[z_i + z_j, z_i ⊙ z_j]` cannot express how different two bodies are. 
 | broken glue, gate's readout | 0.813 | 0.771 | 0.737 | 0.831 |
 | broken glue, with the difference | 0.940 | 0.830 | 0.788 | 0.862 |
 
-With the wider readout the JEPA is worse than the random encoder on contacts (−0.017 [−0.030, −0.005]) and than the
+With the wider readout the JEPA is worse than the random encoder on contacts (−0.017 [−0.030, −0.005] at the gate's
+400 probe scenes; undecided at 800, see below) and than the
 supervised model on glue (−0.073 [−0.137, −0.014]), and the raw inputs beat every encoder on both. So "the JEPA leads
 on contacts" above holds only for the gate's readout and pooled scoring: with one vote a scene the supervised model
 leads even with the gate's readout (0.695 against 0.642). The gate's own metric is unchanged and still fails. The same
@@ -132,6 +133,29 @@ run shows how little the one-step task asks: repeating the current latent explai
 predictor removes 4–5% of the rest, and zeroing the action costs 0.2%. The claims and how they are judged were
 committed before the run; they came from a scratch run in [`docs/audit_2026-12-28/`](docs/audit_2026-12-28/audit.md),
 which also lists the errors found in the record and what is still missing to replicate this.
+
+What about the questions the report left open (2026-12-29, `configs/phase1_open_questions.yaml`,
+`results/2026-12-29_phase1_open_questions/probes.md`, figure `probe_sizes.png`)? Three checks without training, their
+readings committed before the run and not tried in scratch first.
+
+- **The Houdini split, probed for the first time** (66 runs of 12 scenes, RODEO's and Bullet's, probes fitted on v2).
+  Contact is the one place the JEPA leads both baselines under both readouts, pooled:
+
+  | contact, pooled AUROC | raw inputs | random | JEPA | supervised |
+  |---|---|---|---|---|
+  | gate's readout | 0.481 | 0.463 | 0.730 | 0.457 |
+  | with the difference | 0.890 | 0.811 | 0.860 | 0.735 |
+  | with the difference, one vote a run | 0.947 | 0.763 | 0.739 | 0.734 |
+
+  With one vote a run the lead is gone and the raw inputs are 0.207 ahead. On ground contact the JEPA is level with the random encoder and behind the supervised model (0.897
+  against 0.951 for the supervised model), and rest transfers for nothing (0.57 to 0.66). Broken glue cannot be scored
+  there: the Houdini files hold a broken count per frame, not per bond.
+- **Does the latent know before the break?** Not shown. "This intact bond is broken 1, 4 or 16 frames later" reads at
+  0.88 to 0.94 from one frame for everything, the random encoder included; no JEPA comparison is decided pooled, and
+  with one vote a scene it is behind the supervised model. The predictor's output adds nothing to the latent.
+- **Probe data** (50 to 800 scenes). The gate fails at every size. Three verdicts cross "undecided" between 400 and 800
+  scenes and none changes sign; the one that weakens a claim above is contacts with the wider readout, where the JEPA is
+  −0.010 [−0.023, +0.000] against the random encoder at 800 scenes (undecided) instead of −0.017 (worse) at 400.
 
 ## Layout
 

@@ -56,7 +56,9 @@ def plot(out: dict, folder: Path, readout: str = WIDE):
         at, gap = {}, 0.03                                      # name each line at its end, pushed apart where close
         for kind in sorted(ends, key=ends.get):
             at[kind] = max(ends[kind], max(at.values(), default=-1.0) + gap)
+        shift = np.mean(list(ends.values())) - np.mean(list(at.values()))    # keep the stack centred on its lines
         for kind, y in at.items():
+            y += shift
             ax.annotate(f"{NAMES[kind]} {ends[kind]:.3f}", (sizes[-1], y), xytext=(9, 0), textcoords="offset points",
                         va="center", color=ink, fontsize=8, annotation_clip=False)
         ax.set_title(title, loc="left", color=ink, fontsize=10)

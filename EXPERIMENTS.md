@@ -234,3 +234,45 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
   closing entry and the report) and "the glue label is hardly in one frame" (gate check): a linear probe on one frame's
   raw inputs reads broken glue at 0.940 once it can see a difference. The one-frame network reference (0.784) was a weak
   reader, not a limit. The result is for one configuration: one-step prediction, dim 128, 20k steps, no search.
+
+## 2026-12-29 · Phase 1 · Open questions: the Houdini split, before the break, probe data
+- Laptop (RTX 4000 Ada), `configs/phase1_open_questions.yaml`, `experiments/phase1_open_questions.py`: the gate check's
+  checkpoints (3 seeds a model, 1.64 M parameters, 20k steps), no training. Probes fitted on `data/phase0_v2` (50 to 800
+  train scenes, 100 val), scored on the own test split (200 scenes) and on the 66 Houdini runs of 12 scenes in
+  `data/phase0_v1_laptop_smoke/houdini` (21 RODEO runs, 45 Bullet, 24 fps). 10,000 scene resamples, 4,505 s, torch
+  2.14.1+cu126. Results in `results/2026-12-29_phase1_open_questions/` (`probes.md`, `metrics.json`, `probe_sizes.png`).
+  The three questions and how they are read were committed before the run (`c5855df`), and none of it was run in scratch
+  first. At 400 probe scenes the audit's per-seed AUROCs come out again exactly. **The gate and its metric are
+  unchanged, and it still fails.**
+- **A. The Houdini split (no pass or fail was set: 12 scenes, 30 of the 66 runs are one glued wall).** Contact, pooled
+  over all runs (2.24 M body pairs, 1.0% in contact). With the gate's readout the JEPA reads 0.730 and the other three
+  are at chance (raw 0.481, random 0.463, supervised 0.457): +0.249 [+0.078, +0.326], +0.267 [+0.154, +0.311] and
+  +0.273 [+0.151, +0.310], all better. With `|z_i − z_j|` added: raw 0.890, JEPA 0.860, random 0.811, supervised 0.735;
+  the JEPA is better than the random encoder (+0.049 [+0.013, +0.089]) and the supervised model (+0.126 [+0.084,
+  +0.209]) and undecided against raw (−0.030 [−0.159, +0.024]). The same holds in RODEO's runs and in Bullet's. It is
+  the one comparison so far where the JEPA leads both baselines under both readouts. It does not survive one vote a run
+  with the wider readout: raw 0.947, random 0.763, JEPA 0.739, supervised 0.734 (JEPA − raw −0.207 worse, the other two
+  undecided). Ground contact: raw 0.979, supervised 0.951, random 0.898, JEPA 0.897 (0.055 below supervised, 0.082 below
+  raw; with one vote a run below all three). Rest transfers for nothing: 0.57 to 0.66 pooled, where the raw inputs read
+  0.805 on the own test split. Broken glue cannot be scored: these files hold a broken count per frame, not per bond.
+- **B. Does the latent know before the break? Not shown, at 1, 4 and 16 frames.** Own test split, 63 glued scenes (28
+  with a break), 180,715 intact bond-frames of which 721 / 2,492 / 6,486 break within 1 / 4 / 16 frames. Wider readout,
+  pooled: raw 0.882 to 0.889, random 0.911 to 0.918, JEPA 0.905 to 0.919, supervised 0.928 to 0.931. Every JEPA
+  comparison is undecided pooled. With one vote a scene the JEPA is worse than the supervised model at every horizon
+  (−0.050, −0.027, −0.038) and than the random encoder at 16 frames (−0.042). The predictor's output reads the same as
+  the latent (within 0.004), and adding the action to the raw inputs adds 0.001. A coming break reads at about 0.9 from
+  one frame for everything, the random encoder included, so with 28 breaking scenes this probe separates no model.
+- **C. Probe data: by the rule the order at 400 scenes does not hold at 800. Three verdicts cross "undecided"; none
+  changes sign.** Contact with the wider readout, JEPA − random: −0.017 worse → −0.010 [−0.023, +0.000] undecided. Glue
+  with the gate's readout, JEPA − raw: −0.077 worse → −0.055 undecided. Glue with the wider readout, JEPA − random:
+  −0.042 undecided → −0.068 [−0.126, −0.020] worse. What does not move: with the gate's readout the JEPA beats the
+  random encoder on contact at every size (+0.033 to +0.049) and is undecided against the supervised model at every
+  size (+0.024 [−0.001, +0.046] at 800); on glue it is worse than the supervised model from 200 scenes up under both
+  readouts; with the wider readout it is worse than raw on both labels at 400 and 800. The JEPA's contact score with the
+  wider readout gains most from probe data (0.829 at 50 scenes → 0.904 at 800; random 0.877 → 0.914, supervised 0.878 →
+  0.904). Glue probes are unstable below 400 scenes: raw with the wider readout is 0.823 at 200 and 0.940 at 400.
+- Conclusion. One statement of the 2026-12-28 audit entry is weaker than written: "worse than the random encoder on
+  contacts with the wider readout" holds at 400 probe scenes and is undecided at 800. The gate fails at every probe
+  size. In the JEPA's favour, and new: contacts on the Houdini runs, pooled. Limits: 12 Houdini scenes at 24 fps
+  against training data at 60; intervals cover test scenes, not seeds or the probe scenes; "before the break" was probed
+  on single frames, not with rollouts.
