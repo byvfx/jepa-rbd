@@ -1,0 +1,47 @@
+# Phase 0: the first dataset (HANDOFF §7). Run:
+#   tools/wsl/py.sh experiments/phase0_generate.py --config configs/phase0_data.yaml --jobs 4
+# Resumable: a trajectory on disk is not made again. --limit N makes at most N per split (a timing run).
+name: phase0_data
+# v2 (2026-12-22): more glued and breaking worlds than v1, see EXPERIMENTS.md
+dataset: data/phase0_v2            # trajectories (gitignored); the summary goes to results/<date>_<name>/
+
+# RODEO worlds (jepa_rbd.data.rollouts.RolloutConfig); splits are half-open seed ranges that must not overlap
+rollout:
+  fps: 120
+  stride: 2                        # stored at 60 fps
+  seconds: 2.0
+  worlds_per_batch: 1              # packing worlds is no faster with dense Newton (EXPERIMENTS.md 2026-12-21)
+  stack_max: 12
+  pile_max: 30
+  pile_layers_max: 3
+  constraint_fraction: 0.4         # glued slabs 3 : 1 spring rigs (0.3 in v1)
+  glue_strength: [3162.3, 100000.0]  # strength_per_area [N/m²], RODEO's own range (glue sweep 2026-12-22)
+  glue_unbreakable: 0.25           # RODEO's own share is 0.5
+  kicks: [0, 3]
+  kick_speed: [0.3, 3.0]
+  kick_spin: 0.5
+  solver: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+splits:
+  train: [0, 3000]
+  val: [1000000, 1000200]
+  test: [2000000, 2000200]
+
+# The user's Houdini scenes, RODEO and Bullet runs of each, as a separate out-of-distribution test set ("houdini").
+# Paths are relative to the RODEO checkout (RODEO_REPO); these result files are not in RODEO's git, only on the
+# machine that made them. Each rollout is matched to the first scene file whose pieces it names.
+houdini:
+  bridge_wall:     {dir: results/2026-12-14_phase4_bridge/wall, rollouts: [rollout.npz]}
+  glue_wall_ab:    {dir: results/2026-12-19_phase4_bullet_ab, scenes: [../2026-12-14_phase4_bridge/wall/scene.npz],
+                    rollouts: ["rodeo/*.npz", "bullet/*.npz"]}
+  hard_stack:      {dir: results/2026-12-19_phase4_hard_contacts/stack, rollouts: [rodeo.npz, "bullet/*.npz"]}
+  hard_chain:      {dir: results/2026-12-19_phase4_hard_contacts/chain, rollouts: [rodeo.npz, "bullet/*.npz"]}
+  hard_rubble:     {dir: results/2026-12-19_phase4_hard_contacts/rubble, rollouts: [rodeo.npz, "bullet/*.npz"]}
+  pile200:         {dir: results/2026-12-21_phase4_large_piles/pile200, rollouts: ["*.npz", "bullet/*.npz"]}
+  tube:            {dir: results/2026-12-20_phase4_tube, rollouts: ["glue_*.npz", "growth_*.npz"]}
+  tube195:         {dir: results/2026-12-21_phase4_bending/tube195, rollouts: [rodeo.npz, bullet.npz]}
+  scaffold_still:  {dir: results/2026-12-21_phase4_scaffolding/still, rollouts: [rodeo.npz, bullet.npz]}
+  scaffold_kick:   {dir: results/2026-12-21_phase4_scaffolding/kick, rollouts: [rodeo.npz, bullet.npz]}
+  scaffold_hit:    {dir: results/2026-12-21_phase4_scaffolding/hit, rollouts: [rodeo.npz, bullet.npz]}
+  scaffold_snap:   {dir: results/2026-12-21_phase4_scaffolding/snap, rollouts: [rodeo.npz, bullet.npz]}
+houdini_scenes: ["scene.npz", "scene_pieces.npz", "scene_v003.npz", "scene_v002.npz"]   # tried in order where `scenes` is not given
+contact_radius: 0.002              # contact labels, both sources

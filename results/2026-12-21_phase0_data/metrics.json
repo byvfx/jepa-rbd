@@ -1,0 +1,256 @@
+{
+ "name": "phase0_data",
+ "dataset": "/mnt/c/jepa-rbd/data/phase0_v1",
+ "rodeo_commit": "afb8607 (dirty)",
+ "config": {
+  "name": "phase0_data",
+  "dataset": "data/phase0_v1",
+  "rollout": {
+   "fps": 120,
+   "stride": 2,
+   "seconds": 2.0,
+   "worlds_per_batch": 1,
+   "stack_max": 12,
+   "pile_max": 30,
+   "pile_layers_max": 3,
+   "constraint_fraction": 0.3,
+   "kicks": [
+    0,
+    3
+   ],
+   "kick_speed": [
+    0.3,
+    3.0
+   ],
+   "kick_spin": 0.5,
+   "solver": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   }
+  },
+  "splits": {
+   "train": [
+    0,
+    3000
+   ],
+   "val": [
+    1000000,
+    1000200
+   ],
+   "test": [
+    2000000,
+    2000200
+   ]
+  },
+  "houdini": {
+   "bridge_wall": {
+    "dir": "results/2026-12-14_phase4_bridge/wall",
+    "rollouts": [
+     "rollout.npz"
+    ]
+   },
+   "glue_wall_ab": {
+    "dir": "results/2026-12-19_phase4_bullet_ab",
+    "scenes": [
+     "../2026-12-14_phase4_bridge/wall/scene.npz"
+    ],
+    "rollouts": [
+     "rodeo/*.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_stack": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/stack",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_chain": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/chain",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "hard_rubble": {
+    "dir": "results/2026-12-19_phase4_hard_contacts/rubble",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "pile200": {
+    "dir": "results/2026-12-21_phase4_large_piles/pile200",
+    "rollouts": [
+     "*.npz",
+     "bullet/*.npz"
+    ]
+   },
+   "tube": {
+    "dir": "results/2026-12-20_phase4_tube",
+    "rollouts": [
+     "glue_*.npz",
+     "growth_*.npz"
+    ]
+   },
+   "tube195": {
+    "dir": "results/2026-12-21_phase4_bending/tube195",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_still": {
+    "dir": "results/2026-12-21_phase4_scaffolding/still",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_kick": {
+    "dir": "results/2026-12-21_phase4_scaffolding/kick",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_hit": {
+    "dir": "results/2026-12-21_phase4_scaffolding/hit",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   },
+   "scaffold_snap": {
+    "dir": "results/2026-12-21_phase4_scaffolding/snap",
+    "rollouts": [
+     "rodeo.npz",
+     "bullet.npz"
+    ]
+   }
+  },
+  "houdini_scenes": [
+   "scene.npz",
+   "scene_pieces.npz",
+   "scene_v003.npz",
+   "scene_v002.npz"
+  ],
+  "contact_radius": 0.002
+ },
+ "splits": {
+  "test": {
+   "trajectories": 4,
+   "families": {
+    "glued": 1,
+    "stack": 2,
+    "drop": 1
+   },
+   "bodies": {
+    "mean": 4.25,
+    "max": 8
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 3,
+   "kicks": 5,
+   "with_constraints": 1,
+   "with_breaks": 0,
+   "contacts_per_frame_mean": 3.859504132231405,
+   "megabytes": 0.247736,
+   "seconds_per_trajectory": 52.58841622199543,
+   "failed": 0,
+   "tried": 4
+  },
+  "train": {
+   "trajectories": 4,
+   "families": {
+    "stack": 1,
+    "drop": 1,
+    "glued": 2
+   },
+   "bodies": {
+    "mean": 6.25,
+    "max": 13
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 3,
+   "kicks": 7,
+   "with_constraints": 2,
+   "with_breaks": 0,
+   "contacts_per_frame_mean": 2.6983471074380168,
+   "megabytes": 0.452762,
+   "seconds_per_trajectory": 83.09777938751358,
+   "failed": 0,
+   "tried": 4
+  },
+  "val": {
+   "trajectories": 4,
+   "families": {
+    "stack": 1,
+    "drop": 2,
+    "pile": 1
+   },
+   "bodies": {
+    "mean": 8.75,
+    "max": 25
+   },
+   "frames": [
+    121
+   ],
+   "fps": [
+    60.0
+   ],
+   "with_kicks": 2,
+   "kicks": 3,
+   "with_constraints": 0,
+   "with_breaks": 0,
+   "contacts_per_frame_mean": 8.688016528925619,
+   "megabytes": 0.362768,
+   "seconds_per_trajectory": 79.66304090100311,
+   "failed": 0,
+   "tried": 4
+  },
+  "houdini": {
+   "trajectories": 66,
+   "families": {
+    "houdini": 66
+   },
+   "bodies": {
+    "mean": 59.53030303030303,
+    "max": 200
+   },
+   "frames": [
+    31,
+    49,
+    73,
+    97,
+    121
+   ],
+   "fps": [
+    24.0
+   ],
+   "with_kicks": 0,
+   "kicks": 0,
+   "with_constraints": 0,
+   "with_breaks": 33,
+   "contacts_per_frame_mean": 69.19691964268854,
+   "megabytes": 35.718146,
+   "seconds_per_trajectory": 1.061614724622676
+  }
+ },
+ "failed": [],
+ "gpus": [
+  "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+ ]
+}

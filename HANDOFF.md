@@ -53,14 +53,21 @@ Per trajectory, per frame, per body (B bodies, S frames):
 
 | array | shape | note |
 |---|---|---|
-| `p`, `A` | (S,B,3), (S,B,3,3) | ABD state, as in `rodeo.io.export` |
-| `v`, `w` | (S,B,3) | linear and angular velocity (finite differences if not stored) |
-| `shape` | (B,k) | per-body shape descriptor: mass, inertia, bbox extents; point cloud later |
-| `contacts` | edge list per frame | label only, never an input |
-| `glue` | (S,K) bool | intact/broken, label only |
-| `action` | (S,B,6) | applied impulse per body (zero most frames) |
+| `p`, `A` | (S,B,3), (S,B,3,3) | ABD state, as in `rodeo.io.export` (the file is readable as a RODEO rollout) |
+| `v`, `w` | (S,B,3) | velocity at the frame, before its action: the solver's (RODEO), backward differences (exports) |
+| `mass`, `second_moment`, `extents`, `radius` | (B,…) | per-body shape descriptor; rest geometry is stored too |
+| `contacts` | (E,3) `[frame, a, b]` | b = −1: ground. Label only, never an input |
+| `constraint_active` | (S,K) bool | glue/spring intact; absent for exports, which only report a broken count (`broken`) |
+| `action` | (S,B,6) | velocity change of a kick, [Δv, Δω], acting on the transition f → f+1 (zero most frames) |
 
-Splits by **scene seed**, never by frame, so test scenes are unseen.
+The full description is the docstring of `jepa_rbd/data/format.py`. Contact labels have one definition for every
+source: body pairs closer than RODEO's contact radius (2 mm), found by RODEO's detection on the stored poses
+(`jepa_rbd/data/bodies.py`).
+
+Splits by **scene seed**, never by frame, so test scenes are unseen. The user's Houdini scenes (scaffolding, tube,
+hard-contact stack/chain/rubble, the 200-piece pile, the glued wall) form a separate split, `houdini`: production
+scenes the model never trains on, each with its RODEO and Bullet runs. They are stored at the scene's own frame rate
+(mostly 24 fps against the RODEO worlds' 60), which a model or probe has to handle.
 
 ## 5. Model (proposed)
 
@@ -127,6 +134,8 @@ Stop at each phase boundary and report a table plus videos.
 | Repo (2026-12-21) | Separate repo `jepa-rbd`, private on GitHub (byvfx), next to the RODEO checkout |
 | RODEO (2026-12-21) | Dependency, editable install into the same WSL env; nothing copied |
 | First input (2026-12-21) | Per-body state tensors; renders only in optional Phase 3 |
+| Training source (2026-12-22) | RODEO rollouts only. Bullet runs stay in the `houdini` test split; no Bullet training data for now |
+| Phase 1 gate (2026-12-28) | Fails on broken glue on its own test split with v1 and v2 data; written up in `results/2026-12-28_phase1_report/summary.md`. Phase 1 stops; Phase 2 not started |
 
 ## 10. Unknowns to verify early
 

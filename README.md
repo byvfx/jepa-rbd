@@ -6,9 +6,10 @@ latent learns contacts, rest and broken glue without being told, which we can ch
 everything.
 
 Training data comes from [RODEO](https://github.com/byvfx/rodeo) (seeded rollouts of stacks, piles, walls and Voronoi
-fracture) and from Houdini Bullet exports through RODEO's bridge. RODEO is a dependency: this repo does not copy its code.
+fracture). Houdini exports (RODEO and Bullet runs of production scenes) come in through RODEO's bridge as a test set
+only. RODEO is a dependency: this repo does not copy its code.
 
-> **Status: Phase 0 of 3, nothing trained yet.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
+> **Status: Phase 1 of 3 closed, its gate failed; Phase 2 not started.** Spec in [HANDOFF.md](HANDOFF.md), lab log in [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Setup
 
@@ -20,6 +21,85 @@ bash tools/wsl/py.sh -m pytest       # smoke test: both packages import
 ```
 
 Set `RODEO_REPO` if RODEO lives somewhere other than `../rodeo`.
+
+## Data (Phase 0)
+
+```bash
+bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4            # configs/phase0_data.yaml
+bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --limit 4  # a few per split, to time it
+bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --shard 0/2  # half the seeds; the other machine runs 1/2
+```
+
+This makes `data/phase0_v2/` (gitignored): one `.npz` per trajectory in `train/`, `val/`, `test/` (seeded RODEO worlds
+with random kicks) and `houdini/<scene>/` (the Phase 4 Houdini scenes' RODEO and Bullet runs, an out-of-distribution
+test set), a `manifest.jsonl`, and a summary in `results/<date>_phase0_data/metrics.json`. Resumable. Split across
+machines with `--shard K/N`: copy the other machines' `train/`, `val/`, `test/` and `reports/` into one dataset folder,
+then run `--summarize` there. The format is
+described in [`jepa_rbd/data/format.py`](jepa_rbd/data/format.py); `jepa_rbd.data.format.load(path)` reads a file.
+The Houdini runs are read from RODEO's `results/`, which is not in RODEO's git: they exist only on the machine that
+made them.
+
+Glued worlds: `rollout.glue_strength` (a range, N/m²) and `rollout.glue_unbreakable` (share that never breaks) replace
+RODEO's own glue strength draw without changing a seed's scene or kicks; every glued trajectory records
+`meta["glue_peak_stress"]`, the strength below which it would have broken. `experiments/phase0_glue_sweep.py`
+(`configs/phase0_glue_sweep.yaml`) measures that peak over glued worlds, to choose the draw.
+
+RODEO's own test scenes (phases 1–3: stacks, piles, glued walls and slabs, joints) are a second held-out split:
+
+```bash
+bash tools/wsl/py.sh experiments/rodeo_scenes.py --list   # the selection, no GPU
+bash tools/wsl/py.sh experiments/rodeo_scenes.py          # configs/rodeo_scenes.yaml -> data/rodeo_scenes/rodeo_scenes/
+```
+
+92 scenes, from the Newton reference runs in RODEO's `results/` (only on the laptop). The glued ones carry RODEO's
+per-step glue state, so `broken` is real. Bodies that never move are marked static, frame 0 takes frame 1's velocity,
+and a rollout reached from two runs is written once. Every piece gets density 1000, so the slab's 125 kg weight and the
+impact ball's mass are wrong; `ram` (a driven ball) is left out. The joint scenes are far from the training data.
+
+## Phase 1
+
+**Status (2026-12-28): stopped.** The Phase 1 gate fails on broken glue on its own test split with both datasets; the
+write-up, with every losing row, is [`results/2026-12-28_phase1_report/summary.md`](results/2026-12-28_phase1_report/summary.md).
+
+```bash
+bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa         # configs/phase1_jepa.yaml
+bash tools/wsl/py.sh experiments/phase1_train.py --kind supervised   # the same encoder, regressing the next state
+bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints checkpoints/<jepa>.pt checkpoints/<supervised>.pt
+bash tools/wsl/py.sh experiments/phase1_probes.py --checkpoints ... --test data/rodeo_scenes/rodeo_scenes  # RODEO's scenes
+bash tools/wsl/py.sh experiments/phase1_train.py --kind jepa --seed 1 # another training seed, outputs named _seed1
+bash tools/wsl/py.sh experiments/phase1_gate_check.py                # configs/phase1_gate_check.yaml: 3 seeds, error bars
+```
+
+Every probe score and next-position error is also given per scene family (`probes.md`). `--test <folder>` scores the
+same probes, still fitted on the config's train and val, on another folder of scenes. `experiments/phase1_videos.py`
+(`configs/phase1_videos_rodeo.yaml`, or `configs/phase1_videos_rodeo_v2.yaml` for the v2 model) renders each scene with its labels beside what the probes read from the JEPA.
+
+Transitions (`jepa_rbd/data/transitions.py`) are per-body tokens from pose, velocity, ground clearance and shape, with
+pair features (relative position, bounding-sphere gap) as attention bias; contact and glue labels are for the probes
+only. The JEPA (`jepa_rbd/models/jepa.py`) predicts the EMA target encoder's latents of the next frame from the current
+latents and the kick. The probes (`jepa_rbd/probes/linear.py`) score contacts, ground contact, broken glue and rest on
+frozen latents against a random encoder, the supervised model and the raw features, and decode the next position.
+
+First result (2026-12-25, compute machine, `configs/phase1_jepa_v1.yaml` on `data/phase0_v1`, table in
+`results/2026-12-25_phase1_jepa_v1/probes.md`): the latent does not collapse (effective rank 61) and the JEPA leads on
+contacts (AUROC 0.864 against 0.855 supervised, 0.812 random), but trails on broken glue (0.774 against 0.903 and
+0.915). On RODEO's 92 test scenes (`results/2026-12-26_phase1_jepa_v1_rodeo_scenes/probes.md`) the JEPA ties the
+supervised model on contacts (0.797 against 0.794) and edges it on broken glue (0.769 against 0.736), but the raw
+features beat every encoder on glue there (0.896).
+
+On v2 (2026-12-28, `configs/phase1_jepa.yaml`, `results/2026-12-28_phase1_jepa/probes.md`, 431 breaking train
+trajectories against about 190 in v1) the gate still fails on its own test split: the JEPA leads on contacts (0.830
+against 0.824 supervised) but is last on broken glue (0.713 against 0.803 supervised, 0.794 random, 0.813 raw). On
+RODEO's scenes (`results/2026-12-28_phase1_jepa_rodeo_scenes_laptop/probes.md`) it passes: contact 0.825 against
+0.792, glue 0.890 against 0.733, level with the raw features (0.891). Next position one frame ahead trails constant
+velocity everywhere. On a machine without the editable installs, set `PYTHONPATH` to both checkouts (`/mnt/c/jepa-rbd:/mnt/c/rodeo`).
+
+Is that result solid (2026-12-28, `configs/phase1_gate_check.yaml`, `results/2026-12-28_phase1_gate_check/probes.md`)?
+With three training seeds and 95% intervals from resampling whole test scenes, the gate still fails on its own test
+split: on broken glue the JEPA is 0.094 [0.025, 0.159] below the supervised model, and undecided against the random
+encoder. On contacts it beats the random encoder, but its lead over the supervised model (+0.018) is within the error.
+`jepa_rbd/probes/gate.py` has the bootstrap and two references for the glue label: how far a bond has opened from its rest
+layout (0.984, but no model sees that layout) and a small network on one frame's raw inputs (0.784).
 
 ## Layout
 

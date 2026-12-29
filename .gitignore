@@ -10,6 +10,8 @@ results/**
 !results/*/
 !results/*/*/
 !results/**/metrics.json
+!results/**/*_metrics.json
+!results/**/probes.*
 !results/**/summary.*
 !results/**/*.png
 results/smoke/
