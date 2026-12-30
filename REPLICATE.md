@@ -111,7 +111,7 @@ Expect the same conclusions, not the same digits. What to compare:
 
 ## Generating the data
 
-With RODEO set up (README, "Setup"), and RODEO checked out at the commit in the README's dataset table (`552cfd9` for v2):
+With RODEO set up (README, "Setup"), and RODEO checked out at the commit in the dataset table of [docs/data.md](docs/data.md) (`552cfd9` for v2):
 
 ```bash
 bash tools/wsl/py.sh experiments/phase0_generate.py --jobs 4 --skip-houdini    # configs/phase0_data.yaml
