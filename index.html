@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JEPA-RBD: can a world model learn how things break?</title>
+<meta name="description" content="A JEPA world model trained on rigid-body and fracture simulations, tested on what it learned about contacts and broken glue. Phase 1 is a documented negative result.">
+<meta property="og:title" content="JEPA-RBD: can a world model learn how things break?">
+<meta property="og:description" content="Trained on rigid-body and fracture simulations, tested on contacts and broken glue. A documented negative result.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://byvfx.github.io/jepa-rbd/">
+<meta property="og:image" content="https://byvfx.github.io/jepa-rbd/media/wall_break.jpg">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>◆</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="#"><span class="mark">◆</span> JEPA-RBD</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="#result">Result</a><a href="#scenes">Scenes</a><a href="#learned">What I learned</a><a href="#how">How it works</a><a href="https://github.com/byvfx/jepa-rbd/blob/main/REPLICATE.md">Replicate</a><a href="https://github.com/byvfx/jepa-rbd" class="gh">GitHub ↗</a></nav></header>
+<main class="wide">
+<section class="hero">
+<div class="hero-text"><p class="eyebrow">A world model for rigid bodies and fracture</p>
+<h1>Can a model learn how things break?<br><span>Not this one, not yet.</span></h1>
+<p class="lede">I trained a JEPA, a model that learns by predicting its own internal picture of what comes next, on simulations of
+things falling, piling up and coming apart. Then I checked whether it had picked up contacts and broken glue without being told.</p>
+<p class="cta"><a class="btn" href="https://github.com/byvfx/jepa-rbd/blob/main/results/2026-12-28_phase1_report/summary.md">Read the report</a><a class="btn ghost" href="https://github.com/byvfx/jepa-rbd">Code on GitHub</a></p></div>
+<figure class="vid hero-vid"><video muted loop playsinline preload="none" poster="media/wall_break.jpg" data-src="media/wall_break.mp4"></video><span class="play">▶</span></figure>
+</section>
+<p class="cap key"><b>How to read the videos.</b> Left: the simulator's own labels. Pieces are orange while they move, blue at rest, grey if fixed.
+Glue bonds are green while they hold and red once they break, and black lines are contacts. Right: what a simple probe reads from the model.
+Magenta is where it is wrong. Slowed down 2.5 times.</p>
+<section class="stats"><div class="stat"><b>0.835</b><span>on contacts: ahead of both baselines, though the lead over the supervised one is within the error</span></div>
+<div class="stat"><b>0.737</b><span>on broken glue: the lowest score of the four, and clearly worse than the supervised model. This failed the test.</span></div>
+<div class="stat"><b>15,494</b><span>published numbers recomputed from a clean clone, all matching</span></div></section>
+<p class="cap">Scores are pooled AUROC on held-out scenes: 1.0 is perfect, 0.5 is guessing.</p>
+
+<section id="result" class="honest"><h2>The result</h2>
+<p>There was one bar to clear. A simple probe on the JEPA had to read contacts <em>and</em> broken glue better than the same probe on an
+untrained encoder and on the same encoder trained the ordinary supervised way. It did not clear it, so Phase 1 stopped there and
+got written up, losing numbers included. This says that this setup fails this test, not that a JEPA cannot learn rigid bodies.</p></section>
+<table><thead><tr><th>Held-out scenes, mean of three training seeds</th><th>Raw inputs</th><th>Untrained</th><th class="us">JEPA</th><th>Supervised</th></tr></thead><tbody>
+<tr><td>Are these two touching?</td><td>0.799</td><td>0.791</td><td class="us">0.835</td><td>0.817</td></tr>
+<tr><td>Has this glue bond broken?</td><td>0.813</td><td>0.771</td><td class="us">0.737</td><td>0.831</td></tr></tbody></table>
+<p class="cap"><a href="https://github.com/byvfx/jepa-rbd/blob/main/results/2026-12-28_phase1_gate_check/probes.md">Full table with error bars</a></p>
+
+<section id="scenes"><h2>Scenes, good and bad</h2><p class="cap">Test scenes the model never trained on, from the first of the three training seeds. Click one to enlarge it.</p><div class="grid two">
+<article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/beam_hard.jpg" data-src="media/beam_hard.mp4"></video><span class="play">▶</span></figure><h3>One it gets right</h3><p style="padding-bottom:1.1rem">A block lands on the end of a jointed beam. It ranks the contacts almost perfectly (0.99).</p></article>
+<article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/impact_spread.jpg" data-src="media/impact_spread.mp4"></video><span class="play">▶</span></figure><h3>A coin toss</h3><p style="padding-bottom:1.1rem">A ball hits a glued wall and the cracks spread. On which bonds have broken, it does no better than guessing (0.51).</p></article>
+<article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/hulls50.jpg" data-src="media/hulls50.mp4"></video><span class="play">▶</span></figure><h3>Contacts out of thin air</h3><p style="padding-bottom:1.1rem">Fifty loose pieces settling. The long magenta lines join pieces that are nowhere near each other.</p></article>
+<article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/slab_break_s8.jpg" data-src="media/slab_break_s8.mp4"></video><span class="play">▶</span></figure><h3>Its worst break</h3><p style="padding-bottom:1.1rem">A glued slab snaps between two supports. On broken glue it scores 0.36, worse than guessing.</p></article>
+</div></section>
+
+<section id="learned" class="prose"><h2>What I learned from it failing</h2>
+<ul><li><strong>The task was too easy.</strong> One frame later, almost nothing has changed. Repeating the current state already explains 98% of
+what the model was asked to predict, so there was little left to learn from.</li>
+<li><strong>My first probe hid the signal.</strong> It could not express how different two bodies are. With that one term added, the raw inputs
+alone read contacts at 0.962 and broken glue at 0.940, better than all three encoders.</li>
+<li><strong>Looking further ahead helps, but not enough.</strong> Trained to predict 16 frames ahead instead of 1, the JEPA went from 0.737 to
+0.801 on broken glue. Still not a pass.</li>
+<li><strong>No sign that it sees a break coming.</strong> Every model, the untrained one included, reads that about equally well.</li></ul>
+<div class="chart"><img src="assets/readouts.png" alt="Probe scores for raw inputs, untrained encoder, JEPA and supervised model, with and without the difference term"></div>
+<p class="cap">The same models read two ways. Dark blue is the probe with the missing term added. The raw inputs win both. (“Random encoder” is the untrained one.)</p>
+<div class="chart"><img src="assets/horizon.png" alt="Probe scores when the models are trained to predict 1, 4 or 16 frames ahead"></div>
+<p class="cap">Training the models to look 1, 4 or 16 frames ahead. The JEPA climbs, but not past the bar.</p></section>
+
+<section id="how" class="prose"><h2>How it works</h2>
+<p><strong>The data.</strong> About 3,400 short simulations from <a href="https://byvfx.github.io/rodeo/">RODEO</a>, my rigid-body solver for destruction:
+stacks, piles, walls and glued slabs, each given random kicks. The simulator knows every contact and every broken bond, so there is an answer key for free.
+Production scenes from Houdini are kept back as a test only.</p>
+<p><strong>The model.</strong> Every body becomes one token: where it is, how it moves, its shape. An encoder turns those into a latent, and a
+predictor takes the latent plus the kick and guesses the next one. It has 1.64 million parameters and trains in about ten minutes on one gaming GPU.
+The labels are never shown to it.</p>
+<p><strong>The test.</strong> Freeze the model, fit a simple linear probe on its latent, and see what can be read out. Do the same for the
+baselines. The later experiments had their rules committed before the results came in.</p>
+<h2>What is next</h2><p>Phase 2, predicting many steps ahead, has not started. The trained models and data (1.45 GB) are not published yet; until they
+are, you can read everything but not rerun it. <a href="https://github.com/byvfx/jepa-rbd/blob/main/REPLICATE.md">REPLICATE.md</a> says how it will work, and the
+<a href="https://github.com/byvfx/jepa-rbd/blob/main/EXPERIMENTS.md">lab log</a> has every experiment.</p></section></main>
+<footer><p>JEPA-RBD is MIT-licensed, by <a href="https://byvfx.com">Brandon Young</a>. Every number here comes from a results folder in the
+<a href="https://github.com/byvfx/jepa-rbd/tree/main/results">repository</a>.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="assets/site.js"></script></body></html>
