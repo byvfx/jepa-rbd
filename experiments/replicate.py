@@ -6,7 +6,8 @@
     python experiments/replicate.py pack
 
 files: every file of the archives against replication/files.sha256 (--only: paths that start with one of these).
-tables: reruns the probes from the checkpoints and compares every number and verdict with the committed JSON.
+tables: reruns the probes from the checkpoints and compares every number and verdict with the committed JSON. A run that
+  failed is resumed (horizon's finished parts are kept); one that was compared is computed again from the start.
 compare: the same comparison for two files you already have, e.g. after training from scratch with --tag.
 pack: writes the archives to release/ and both checksum lists.
 The exit code is 0 only if everything matches.
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -57,6 +59,9 @@ def tables(cfg: dict, names: list[str], folder: Path) -> bool:
         t = cfg["tables"][name]
         out, committed = folder / name, REPO / t["committed"]
         out.mkdir(parents=True, exist_ok=True)
+        if (out / "comparison.json").exists():                 # that run finished: nothing of it may be used again
+            shutil.rmtree(out / "parts", ignore_errors=True)
+            (out / "comparison.json").unlink()
         print(f"{name}: {t['says']}; about {t['minutes']} min on a laptop RTX 4000 Ada, log {out / 'run.log'}", flush=True)
         t0, code = time.perf_counter(), 0
         with (out / "run.log").open("w") as log:

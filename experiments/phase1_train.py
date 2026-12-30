@@ -8,6 +8,7 @@ sum of the actions in between. `--seed N` replaces the config's train.seed and a
 `--tag NAME` names the outputs NAME_... instead of <date>_..., so that a rerun does not collide with the published models.
 Writes checkpoints/<date>_<name>_<kind>.pt and results/<date>_<name>/<kind>_log.jsonl (training and validation
 losses, latent effective rank and std) and <kind>_metrics.json (GPU, dataset counts, model size, steps, wall time).
+While training, the model is in <checkpoint>.part; the .pt appears when everything else is written, so it is always finished.
 """
 from __future__ import annotations
 
@@ -86,6 +87,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     ckpt = REPO / "checkpoints" / f"{stem}_{args.kind}.pt"
     ckpt.parent.mkdir(exist_ok=True)
+    part = ckpt.with_name(ckpt.name + ".part")
     log = (out / f"{args.kind}_log.jsonl").open("w")
     gpu = torch.cuda.get_device_name(0) if device == "cuda" else "cpu"
     print(f"{args.kind}: {n_params / 1e6:.2f} M trainable parameters on {gpu}, {steps} steps", flush=True)
@@ -119,7 +121,7 @@ def main():
             log.flush()
             print(f"{args.kind} step {step}: " + ", ".join(f"{k} {v:.4g}" for k, v in rec.items() if k not in ("step", "split")),
                   flush=True)
-            save(model, args.kind, ckpt, step=step, config=cfg)
+            save(model, args.kind, part, step=step, config=cfg)
     wall = time.perf_counter() - t_train
     metrics = {"kind": args.kind, "checkpoint": str(ckpt), "gpu": gpu, "versions": versions(), "parameters": n_params, "steps": steps,
                "batch": tc["batch"], "wall_seconds": wall, "seed": tc["seed"], "horizon": horizon,
@@ -127,6 +129,7 @@ def main():
                                                          "families": _families(sc)} for s, sc in scenes.items()}},
                "final_val": rec, "config": cfg}
     (out / f"{args.kind}_metrics.json").write_text(json.dumps(metrics, indent=1, default=str))
+    part.replace(ckpt)
     print(f"done in {wall:.0f} s; checkpoint {ckpt}", flush=True)
 
 

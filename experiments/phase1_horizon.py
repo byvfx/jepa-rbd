@@ -5,7 +5,8 @@
 
 train: runs experiments/phase1_train.py for every checkpoint of the config that does not exist yet.
 score: fits the gate check's probes on each representation and scores both test sets, one process and one file in
-  <out>/parts/ per representation and seed; finished parts are kept, so a stopped run picks up where it was.
+  <out>/parts/ per representation and seed; finished parts are kept, so a stopped run picks up where it was, but a part
+  made with another --limit or another checkpoint is scored again.
 report: bootstraps the parts together, applies the config's rule, writes metrics.json, probes.md and horizon.png.
 `--jobs N` runs N trainings or N parts at a time; neither affects the other's numbers, only the wall time.
 `--tag NAME` trains and scores a set of your own, named NAME_... instead of <date>_..., and leaves the published models alone.
@@ -49,6 +50,24 @@ def parts_of(cfg: dict, gate: dict) -> list[str]:
     """Names of the scored parts: <representation>.<seed>."""
     return ["raw.0"] + [f"random.{i}" for i in range(len(gate["random_seeds"]))] + \
         [f"{kind}_h{k}.{s}" for kind in cfg["kinds"] for k in cfg["horizons"] for s in cfg["seeds"]]
+
+
+def made_from(cfg: dict, name: str, limit: int | None) -> dict:
+    """What a part was scored with, stored in it: the smoke test's limit (0: none) and the model's checksum."""
+    from jepa_rbd.replicate import sha256
+    rep, seed = name.rsplit(".", 1)
+    kind, _, k = rep.partition("_h")
+    path = checkpoint(cfg, kind, int(k), int(seed)) if k else None
+    return {"limit": limit or 0, "model_sha256": sha256(path) if path else ""}
+
+
+def current(cfg: dict, folder: Path, name: str, limit: int | None) -> bool:
+    """Is this part there, and scored with this limit and the model as it is now?"""
+    path = folder / "parts" / f"{name}.npz"
+    if not path.exists():
+        return False
+    with np.load(path) as f:
+        return all(key in f.files and f[key].item() == v for key, v in made_from(cfg, name, limit).items())
 
 
 def run_all(commands: list[tuple[str, list[str], Path]], jobs: int) -> None:
@@ -105,7 +124,7 @@ def score_part(cfg: dict, gate: dict, base: dict, name: str, folder: Path, limit
     scenes = {s: load_scenes(p[:limit]) for s, p in paths.items()}
     frames = {s: [list(range(0, x.frames - 1, pc["frame_every"])) for x in v] for s, v in scenes.items()}
 
-    model, out = None, {}
+    model, out = None, made_from(cfg, name, limit)
     if rep == "raw":
         fn = None
     elif rep == "random":
@@ -225,6 +244,9 @@ def report(cfg: dict, gate: dict, base: dict, folder: Path, limit: int | None) -
     from jepa_rbd.probes.gate import interval, per_scene, pooled, scene_counts, verdict
     from jepa_rbd.replicate import versions
 
+    stale = [n for n in parts_of(cfg, gate) if not current(cfg, folder, n, limit)]
+    if stale:
+        raise SystemExit(f"not scored yet, or with another --limit or checkpoint (run --stage score): {stale}")
     reps, bc = {}, dict(gate["bootstrap"])
     if limit:
         bc["replicates"] = 200
@@ -408,7 +430,7 @@ def main():
     if args.stage in ("all", "train"):
         train(cfg, gate, args.jobs, folder)
     if args.stage in ("all", "score"):
-        todo = [n for n in parts_of(cfg, gate) if not (folder / "parts" / f"{n}.npz").exists()]
+        todo = [n for n in parts_of(cfg, gate) if not current(cfg, folder, n, args.limit)]
         extra = (["--limit", str(args.limit)] if args.limit else []) + (["--tag", args.tag] if args.tag else [])
         print(f"{len(todo)} parts to score, {args.jobs} at a time", flush=True)
         run_all([(f"score {n}", [sys.executable, "-u", __file__, "--config", args.config, "--part", n, "--out", str(folder), *extra],

@@ -80,7 +80,8 @@ Minutes are with the GPU to itself. In brackets: measured while two of these job
 One job crashed the first time: of `horizon`'s 22 scoring jobs, one stopped with `CUDA error: unknown error` while three of
 them, `open_questions` and another program shared a nearly full GPU. Alone it ran through, and so did the whole table from
 the start. So run one table at a time with nothing else on the GPU. If a `horizon` job fails, give the same command again:
-finished jobs in `outputs/replicate/horizon/parts/` are kept.
+finished jobs in `outputs/replicate/horizon/parts/` are kept. After a completed comparison the same command computes
+everything again.
 
 On another GPU or library version small differences are possible. A verdict whose interval ends almost at zero can then
 change without a number moving by 0.001; the output lists it, and `DIFFERS` with only such a line is not a failed
@@ -95,7 +96,8 @@ python experiments/phase1_horizon.py --tag rerun --jobs 1 --out outputs/rerun
 
 This trains 18 models (JEPA and supervised, horizons 1, 4 and 16, seeds 0 to 2), scores them, and applies the rule in
 `configs/phase1_horizon.yaml`. `--tag` names your models `rerun_...` so that they do not mix with the published ones. It
-can be stopped and started again. The table is `outputs/rerun/probes.md`; the gate check is its horizon-1 rows.
+can be stopped and started again: finished models are kept, a half-trained one starts over. The table is
+`outputs/rerun/probes.md`; the gate check is its horizon-1 rows.
 
 Expect the same conclusions, not the same digits. What to compare:
 
