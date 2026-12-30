@@ -2,7 +2,8 @@
 
 A representation maps a scene's frame to (B, d) per-body vectors: a trained encoder's latents, a randomly initialised
 encoder's, or the raw input features (what is linearly there before any learning). Pair probes read the symmetric
-[z_i + z_j, z_i ⊙ z_j]; body probes read z_i. Each probe is a logistic regression on standardised features, its L2
+[z_i + z_j, z_i ⊙ z_j] (the Phase 1 gate's readout; `READOUTS` has two with a difference term, which that one cannot
+express linearly); body probes read z_i. Each probe is a logistic regression on standardised features, its L2
 weight picked on the validation scenes; scores are AUROC and average precision on the test scenes.
 
 Labels: contact (bodies within RODEO's contact radius, `contacts`), touching the ground, resting (`Scene.resting`),
@@ -44,15 +45,23 @@ def sym(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.concatenate([a + b, a * b], -1)
 
 
-def probe_sets(scenes: list[Scene], frames: list[list[int]], z: list[dict]) -> dict[str, tuple[np.ndarray, np.ndarray]]:
-    """{probe: (features (n,·), labels (n,) bool)}."""
+# Pair readouts, all symmetric in the two bodies. A linear probe on `sum_prod` sees z_i + z_j and z_i ⊙ z_j but nothing
+# that grows with how different the two bodies are; |z_i − z_j| adds that (experiments/phase1_audit.py).
+READOUTS = {"sum_prod": sym,
+            "absdiff_prod": lambda a, b: np.concatenate([np.abs(a - b), a * b], -1),
+            "sum_absdiff_prod": lambda a, b: np.concatenate([a + b, np.abs(a - b), a * b], -1)}
+
+
+def probe_sets(scenes: list[Scene], frames: list[list[int]], z: list[dict],
+               readout=sym) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """{probe: (features (n,·), labels (n,) bool)}. `readout(z_a, z_b)` makes a pair's features."""
     acc = {k: ([], []) for k in ("contact", "ground", "rest", "glue_broken")}
     for s, fs, zs in zip(scenes, frames, z):
         B = s.bodies
         iu, ju = np.triu_indices(B, 1)
         for f in fs:
             zf, cm = zs[f], s.contact_matrix(f)
-            acc["contact"][0].append(sym(zf[iu], zf[ju]))
+            acc["contact"][0].append(readout(zf[iu], zf[ju]))
             acc["contact"][1].append(cm[iu, ju])
             acc["ground"][0].append(zf)
             acc["ground"][1].append(cm[:, B])
@@ -62,7 +71,7 @@ def probe_sets(scenes: list[Scene], frames: list[list[int]], z: list[dict]) -> d
             if s.constraint_active is not None and s.meta.get("family") == "glued":
                 pairs = s.constraint_b >= 0
                 a, b = s.constraint_a[pairs], s.constraint_b[pairs]
-                acc["glue_broken"][0].append(sym(zf[a], zf[b]))
+                acc["glue_broken"][0].append(readout(zf[a], zf[b]))
                 acc["glue_broken"][1].append(~s.constraint_active[f, pairs])
     return {k: (np.concatenate(x) if x else np.zeros((0, 1)), np.concatenate(y) if y else np.zeros(0, bool))
             for k, (x, y) in acc.items()}

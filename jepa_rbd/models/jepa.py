@@ -90,6 +90,14 @@ class Encoder(nn.Module):
             h = blk(h, bias)
         return self.norm(h) * mask[..., None]
 
+    def hidden(self, x: torch.Tensor, pair: torch.Tensor, mask: torch.Tensor, blocks: int) -> torch.Tensor:
+        """(b,B,dim) tokens after the first `blocks` blocks, before the final norm; 0 is the embedding of each body
+        alone, before any attention. For probing where in the encoder a label is readable."""
+        h, bias = self.embed(x), self.bias(pair, mask)
+        for blk in self.blocks[:blocks]:
+            h = blk(h, bias)
+        return h * mask[..., None]
+
 
 class Predictor(nn.Module):
     def __init__(self, cfg: ModelConfig):
@@ -205,7 +213,7 @@ def save(model: nn.Module, kind: str, path, **extra) -> None:
 
 
 def load_model(path, device="cpu") -> tuple[nn.Module, dict]:
-    ck = torch.load(path, map_location=device, weights_only=False)
+    ck = torch.load(path, map_location=device, weights_only=True)    # published files: no pickled code
     model = build(ck["kind"], ModelConfig.from_dict(ck["model_config"]))
     model.load_state_dict(ck["state"])
     return model.to(device).eval(), ck

@@ -1,0 +1,43 @@
+# Phase 1, the questions the report left open and the audit's closing pass kept (docs/audit_2026-12-28/audit.md §8,
+# step 3). No training: the gate check's checkpoints and probe scenes.
+#   tools/wsl/py.sh experiments/phase1_open_questions.py --config configs/phase1_open_questions.yaml
+#  A. The Houdini split, never probed: probes fitted on v2, scored on the converted Houdini runs.
+#  B. Does the latent know before the break? A probe for "this intact bond is broken k frames later".
+#  C. Probe data: do the gate probes' scores and their order change with the number of probe-training scenes?
+# The Phase 1 gate and its metric are unchanged.
+#
+# Reading, written and committed before this run. None of this was run before, in scratch or otherwise; what was seen:
+# the Houdini files' meta (66 runs, no per-bond glue state, so no broken-glue probe there) and when bonds break in v2.
+#   Every score is a mean over training seeds with a 95% interval from resampling whole scenes; a difference is
+#   "better" or "worse" only if its whole interval is on that side of zero, otherwise "undecided".
+#   A. Reported for both readouts, for all runs and by solver: JEPA - random, JEPA - supervised, raw - JEPA on contact;
+#      JEPA - each on ground contact and rest. No pass or fail: this split has 12 scenes, most of them far from the
+#      training data, and the runs of one scene are resampled together.
+#   B. "The JEPA knows before the break" at horizon k only if, with the wider readout and pooled over the own test
+#      split, EITHER its latent is better than the raw inputs, the random encoder and the supervised model, OR its
+#      predicted latent is better than the raw inputs with the action and the supervised model's predictor output.
+#      Anything else is "not shown".
+#   C. The order found at 400 probe scenes "holds with more probe data" if every verdict of JEPA - random,
+#      JEPA - supervised and raw - JEPA on contact and broken glue (both readouts, pooled) is the same at the largest size.
+name: phase1_open_questions
+gate_check: configs/phase1_gate_check.yaml   # checkpoints (3 seeds a model), random seeds, own test set, bootstrap, base config
+reproduces: results/2026-12-28_phase1_audit/metrics.json   # at 400 probe scenes the own-test per-seed AUROCs must come out again
+readouts:                                    # jepa_rbd.probes.linear.READOUTS, and the probes fitted under each
+  sum_prod: [contact, glue_broken, ground, rest]   # the gate's
+  sum_absdiff_prod: [contact, glue_broken]         # with |z_i - z_j|
+max_rows: 200000                             # body pairs scored at a time
+
+houdini:
+  folder: data/phase0_v1_laptop_smoke/houdini      # <scene>/<run>.npz: 66 runs of 12 scenes, 24 fps (laptop only)
+  probes: [contact, ground, rest]                  # the files have a broken count per frame but no per-bond state
+  groups: {rodeo: [newton, cg], bullet: [bullet]}  # meta solver; "all" is added
+  probe_scenes: 400                                # scored with the probes fitted at this size
+
+probe_sizes:
+  scenes: [50, 100, 200, 400, 800]   # up to 400: nested subsets of the gate's 400; above: those plus more train scenes
+  seed: 0
+
+ahead:
+  horizons: [1, 4, 16]               # frames at 60 fps: 17, 67 and 267 ms
+  frame_every: 1                     # breaks come early (half within the first 5-11 frames), so every frame is used
+  readouts: [sum_prod, sum_absdiff_prod]

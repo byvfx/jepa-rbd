@@ -44,6 +44,8 @@ def main():
                                       win_matrix, within)
     from jepa_rbd.probes.linear import auroc, encode_frames, fit_probe, probe_sets
 
+    from jepa_rbd.replicate import versions
+
     device = "cuda" if torch.cuda.is_available() else "cpu"
     t0 = time.perf_counter()
     rng = np.random.default_rng(pc["seed"])                    # the draw of phase1_probes.py
@@ -110,7 +112,7 @@ def main():
         for t in tests:
             rows[t]["glue_broken"].setdefault("one_frame_mlp_ref", []).append(score(x_test[t][0]))
 
-    out = {"device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu", "config": cfg, "seeds": k,
+    out = {"device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu", "config": cfg, "versions": versions(), "seeds": k,
            "probe_scenes": {s: len(v) for s, v in scenes.items()}, "tests": {}}
     lines = []
     for t in tests:

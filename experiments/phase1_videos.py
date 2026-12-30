@@ -8,7 +8,7 @@ says about the scene, not a rollout. Drawn: body colour (static grey, resting bl
 as black lines between centres, glue bonds green (intact) or red (broken; hidden once the pieces are far apart). On the
 right, a wrong yes/no is drawn in magenta: a missed or false contact, a bond with the wrong state, a body.
 Yes/no on the right: each scene's top k scores per probe, k its true positive count (see read_scene); the best-F1 cut
-from the v1 val scenes is reported too. Writes <scene>.mp4 and metrics.json to results/<date>_<name>/.
+from the base config's val scenes is reported too (key `f1_v1_cut`, named when only v1 existed). Writes <scene>.mp4 and metrics.json to results/<date>_<name>/.
 """
 from __future__ import annotations
 
@@ -67,9 +67,9 @@ def top_k_cut(score, label):
 def read_scene(s, z, probes):
     """Per frame: true and predicted contact pairs, bond states, resting bodies; and per-scene scores.
 
-    Predictions use a per-scene cut at the true positive count (`top_k_cut`): the v1 val cut does not transfer to these
-    scenes (the score scale shifts), so a fixed cut shows calibration, not what the latent knows. F1 at the v1 cut is
-    reported beside it."""
+    Predictions use a per-scene cut at the true positive count (`top_k_cut`): the val cut does not transfer to these
+    scenes (the score scale shifts), so a fixed cut shows calibration, not what the latent knows. F1 at the val cut is
+    reported beside it (`f1_v1_cut`)."""
     from jepa_rbd.probes.linear import auroc, sym
     B, free = s.bodies, ~s.static
     iu, ju = np.triu_indices(B, 1)

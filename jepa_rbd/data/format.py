@@ -17,12 +17,12 @@ kilograms, seconds. The first block is RODEO's rollout format (`rodeo.io.export.
     static (B,) bool
 
     contacts (E,3) int32         [frame, a, b]: bodies a < b touching at that frame, or b = −1 for the ground.
-                                 Labels only, never model input (`jepa_rbd.data.labels`)
+                                 Labels only, never model input (`jepa_rbd.data.bodies.ContactLabeler`)
     constraint_a, constraint_b (K,) int, −1 = the world
     constraint_active (S,K) bool   None of the three when the source does not say which constraint broke
     broken (S,) int              constraints broken by that frame (−1 where unknown)
 
-    meta                         JSON: source, scene, family, seed, split, solver, gpu, versions, status ...
+    meta                         JSON: source, scene, family, seed, split, solver, gpu, rodeo_commit, status ...
 """
 from __future__ import annotations
 

@@ -126,10 +126,11 @@ def houdini(cfg, dataset: Path):
 def summarize(cfg, dataset: Path, out: Path):
     from jepa_rbd.data.format import load
     from jepa_rbd.data.splits import check_manifest
-    entries = []
+    entries, commits = [], Counter()
     for path in sorted(dataset.glob("*/*.npz")) + sorted(dataset.glob("houdini/*/*.npz")):
         t = load(path)
         m = t.meta
+        commits[m.get("rodeo_commit", "unknown")] += 1
         entries.append({"path": str(path.relative_to(dataset)), "split": m["split"], "scene": m["scene"],
                         "source_group": m["source_group"], "family": m["family"], "kind": m.get("kind"),
                         "solver": m.get("solver") if isinstance(m.get("solver"), str) else (m.get("solver") or {}).get("kind"),
@@ -144,7 +145,9 @@ def summarize(cfg, dataset: Path, out: Path):
     by_split = defaultdict(list)
     for e in entries:
         by_split[e["split"]].append(e)
-    summary = {"name": cfg["name"], "dataset": str(dataset), "rodeo_commit": rodeo_commit(), "config": cfg,
+    # rodeo_commit is the checkout when the summary is written; rodeo_commits is what the trajectories record
+    summary = {"name": cfg["name"], "dataset": str(dataset), "rodeo_commit": rodeo_commit(),
+               "rodeo_commits": dict(commits), "config": cfg,
                "splits": {}, "failed": failed, "gpus": sorted({r.get("gpu") for r in reports if r.get("gpu")})}
     seconds_of = {(r["split"], r["seed"]): r["seconds"] for r in reports if r["status"] == "complete"}
     for e in entries:

@@ -4,11 +4,12 @@ One trajectory = one random world from `rodeo.scenes.worlds.random_world` (stack
 `constraint_fraction`, glued Voronoi slabs and spring rigs), set up the way RODEO's trainer sets up a world, solved
 by dense Newton. The world's seed fixes its scene, density and kicks.
 
-Worlds are solved several to a problem (`worlds_per_batch`), `spacing` apart on the ground, as RODEO's trainer does:
-a Newton iteration costs about the same for one small world as for eight, so this is what makes thousands of
-trajectories affordable (EXPERIMENTS.md 2026-12-21). The worlds do not interact; a world whose body leaves its grid
-cell is stopped, so they never can. Newton's tolerance is over the whole problem, so a trajectory agrees with the
-same seed solved alone or in another batch to the solver tolerance, not bit for bit; the batch is recorded in meta.
+Worlds can be solved several to a problem (`worlds_per_batch`), `spacing` apart on the ground, as RODEO's trainer
+does. With dense Newton that was no faster (EXPERIMENTS.md 2026-12-21: a batch runs until its slowest world converges),
+so the configs solve one world per problem and run workers side by side. The worlds of a batch do not interact; a
+world whose body leaves its grid cell is stopped, so they never can, and that limit holds for a single world too.
+Newton's tolerance is over the whole problem, so a trajectory agrees with the same seed solved in another batch to
+the solver tolerance, not bit for bit; the batch is recorded in meta.
 
 Glue strength: RODEO's `random_glued` draws strength_per_area log-uniform in [10^3.5, 10^5] N/m², or infinite in half
 the worlds. `glue_strength` (a range) replaces that draw, `glue_unbreakable` of the glued worlds staying infinite; it is

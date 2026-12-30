@@ -4,7 +4,8 @@ Error bars. Bonds, body pairs and frames of one scene are not independent, so th
 pooled AUROC only needs, for every pair of scenes (s, t), how often a positive of s outscores a negative of t
 (`win_matrix`); a resample with scene counts c is then cᵀUc / (c·pos)(c·neg). The same counts are used for every
 representation, so a difference between two of them is a paired one. The diagonal of U gives the within-scene AUROC,
-which ranking whole scenes against each other cannot raise.
+which ranking whole scenes against each other cannot raise; `within` weights a scene by its positive–negative pairs,
+`per_scene` gives every scene one vote.
 
 Glue references, neither of them a gate baseline:
 - `bond_opening`: how far a bonded pair has come apart from its rest layout. It uses the rest layout, which no model
@@ -40,6 +41,13 @@ def scene_counts(n: int, replicates: int, seed: int) -> np.ndarray:
     return np.random.default_rng(seed).multinomial(n, np.full(n, 1.0 / n), size=replicates).astype(float)
 
 
+def cluster_counts(cluster: np.ndarray, replicates: int, seed: int) -> np.ndarray:
+    """(replicates, n) counts for n items resampled by cluster: the clusters are drawn with replacement and every item
+    takes its cluster's count. For runs that are variants of one scene, which are not independent of each other."""
+    names, of = np.unique(cluster, return_inverse=True)
+    return scene_counts(len(names), replicates, seed)[:, of]
+
+
 def _ratio(a, b):
     return np.divide(a, b, out=np.full(np.shape(a), np.nan), where=np.asarray(b) > 0)
 
@@ -54,6 +62,15 @@ def within(wins, counts: np.ndarray) -> np.ndarray:
     """(r,) AUROC over positive–negative pairs of the same scene only."""
     U, pos, neg = wins
     return _ratio(counts @ np.diag(U), counts @ (pos * neg))
+
+
+def per_scene(wins, counts: np.ndarray) -> np.ndarray:
+    """(r,) mean of the scenes' own AUROCs, over the drawn scenes that have both classes: one vote a scene, however
+    many pairs it has (`within` lets a 500-body pile outvote everything else)."""
+    U, pos, neg = wins
+    both = pos * neg > 0
+    own = np.where(both, _ratio(np.diag(U), pos * neg), 0.0)
+    return _ratio(counts @ own, counts @ both.astype(float))
 
 
 def interval(values: np.ndarray, level: float = 0.95) -> list[float]:

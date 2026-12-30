@@ -173,3 +173,38 @@ def test_run_probe_groups_match_the_whole_test_set():
                                             "empty": (x[:0], y[:0])})
     assert split["auroc"] == pytest.approx(whole["auroc"]) and split["test"] == 200
     assert set(split["by_group"]) == {"a", "b"} and split["by_group"]["a"]["test"] == 50
+
+
+def test_horizon_one_is_the_plain_transition():
+    s = Scene.from_trajectory(cube_traj())
+    for a, b in zip(Transitions([s]), Transitions([s], horizon=1)):
+        for key in a:
+            np.testing.assert_array_equal(a[key], b[key])
+    item = Transitions([s])[1]
+    np.testing.assert_array_equal(item["action"], s.action[1])
+    np.testing.assert_array_equal(item["target"], s.target[1])
+    np.testing.assert_array_equal(item["x1"], s.x[2])
+
+
+def test_horizon_targets_actions_and_index():
+    t = cube_traj(S=6)
+    t.action[3, 0] = [0.25, 0, 0, 0, 0, 0]                                   # besides [0.5, …, ω 2] at frame 1
+    t.v[4:, 0, 0] = 1.75
+    s = Scene.from_trajectory(t)
+    data = Transitions([s], horizon=3)
+    assert [f for _, f in data.index] == [0, 1, 2]                           # frame f+3 must exist
+    item = data[1]                                                           # frames 1 → 4, actions of 1, 2 and 3
+    np.testing.assert_array_equal(item["x1"], s.x[4])
+    np.testing.assert_array_equal(item["pair1"], pair_features(s.p[4], s.radius))
+    np.testing.assert_allclose(item["action"][0], [0.75 / VEL, 0, 0, 0, 2.0 / ANG, 0], rtol=1e-6)
+    np.testing.assert_allclose(data[2]["action"][0], [0.25 / VEL, 0, 0, 0, 0, 0], rtol=1e-6)     # frame 5's is not in it
+    np.testing.assert_allclose(item["target"][:, 0], 3 * t.dt / POS, rtol=1e-4)
+    np.testing.assert_allclose(item["target"][0, 12], 0.75 / VEL, rtol=1e-6)
+    np.testing.assert_allclose(item["target"][:, 3:12], s.x[4, :, 3:12] - s.x[1, :, 3:12])
+
+
+def test_change_adds_up_over_one_step_changes():
+    s = Scene.from_trajectory(cube_traj(S=6))
+    np.testing.assert_allclose(s.change(1, 3), s.target[1:4].sum(0), atol=1e-6)     # positions: the centre's drift cancels
+    with pytest.raises(ValueError):
+        Transitions([s], horizon=0)

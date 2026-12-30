@@ -75,6 +75,8 @@ def main():
     from jepa_rbd.models.jepa import JEPA, ModelConfig, effective_rank, load_model
     from jepa_rbd.probes.linear import centroid_error_mm, encode_frames, probe_sets, ridge, ridge_apply, run_probe
 
+    from jepa_rbd.replicate import versions
+
     device = "cuda" if torch.cuda.is_available() else "cpu"
     t0 = time.perf_counter()
     rng = np.random.default_rng(pc["seed"])
@@ -96,7 +98,7 @@ def main():
         model, ck = load_model(path, device)
         models[ck["kind"]] = model
         reps[ck["kind"]] = model
-    results = {"device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu", "checkpoints": args.checkpoints,
+    results = {"device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu", "versions": versions(), "checkpoints": args.checkpoints,
                "test": args.test or f"{cfg['dataset']}/test", "scenes": {k: len(v) for k, v in scenes.items()},
                "test_families": {f: sum(family(s) == f for s in scenes["test"]) for f in families},
                "probes": {}, "erank": {}, "next_position_mm": {}, "next_position_mm_by_family": {}}

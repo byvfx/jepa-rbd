@@ -178,3 +178,157 @@ Ubuntu 24.04, RODEO's env `~/envs/nedo`. Record the RODEO commit every dataset w
 - RODEO's scenes: the gate passes on all four, but within a scene the glue lead is gone (+0.020 [−0.002, +0.042] random,
   +0.007 [−0.016, +0.031] supervised) and raw features are better (−0.045). Many of these scenes are variants of each
   other (`slab_break_s*`), so their intervals are too narrow.
+
+## 2026-12-28 · Corrections from the audit (`docs/audit_2026-12-28/audit.md`)
+- **v1's RODEO commit** (2026-12-25 entry): all 3,349 v1 trajectories record `ee0116f`, not `42bd960` (an ancestor of
+  it). Between `ee0116f` and v2's `552cfd9`, three files under `rodeo/` change (`constraints/field_keys.py`,
+  `constraints/switch.py`, `solvers/problem.py`).
+- **v1's breaking scenes** (2026-12-22 and 2026-12-28 entries, "about 190 in train"): the data has 230 train, 11 val
+  and 9 test trajectories with breaks. v2's 431 is 1.9 times v1's train count, not "more than twice".
+- **v1's test split has 156 of 200 scenes, never explained:** seeds 2000025, 2000029, … 2000197 (every fourth) are
+  missing because worker 1 of 4 stopped after seed 2000021; they were never tried. 31 of the 156 are glued and 9 break,
+  so the v1 broken-glue scores (2026-12-25) rest on 9 breaking test scenes.
+- **The full v1 dataset had no entry or summary.** Compute machine (RTX 4070 Ti SUPER), report files end 2026-12-24.
+  Its config is back as `configs/phase0_data_v1.yaml` (from commit `3c3043d`), and `--summarize` on the laptop copy gives
+  `results/2026-12-28_phase0_data_v1/metrics.json`: train 2,993 of 3,000 (7 left their cell), val 200, test 156; 558 MB.
+  The summary now also lists the RODEO commits the trajectories themselves record (`rodeo_commits`).
+- **Timing run** (2026-12-21 entry): its files and `metrics.json` record RODEO `afb8607 (dirty)`, not `0daacfa`.
+- **v2's laptop share:** the 519 laptop trajectories record `552cfd9 (dirty)`; the dirt is line endings in
+  `third_party/nedo` as WSL git sees them (2026-12-22 sweep entry), and the files are byte-identical in the merged v2.
+- **Gate check** (2026-12-28 entry, "rule fixed in the config before scoring"): the config and its results are in one
+  commit (`ec25ef9`), so git cannot show the order.
+- Stale text fixed: `rollouts.py` and `format.py` docstrings, the `phase1_jepa_v1.yaml` header, the README's data
+  paragraph (v2 has no `houdini/` folder; the 66 Houdini runs are in `data/phase0_v1_laptop_smoke/houdini`).
+
+## 2026-12-28 · Phase 1 · Audit: pair readouts, per-scene averaging, depth, copy baselines
+- Laptop (RTX 4000 Ada), `configs/phase1_audit.yaml`, `experiments/phase1_audit.py`: the gate check's checkpoints (3 seeds
+  a model, 1.64 M parameters, 20k steps), probes fitted on `data/phase0_v2` (400 train, 100 val scenes), both test sets,
+  10,000 scene resamples. 4,043 s, inflated: another session's RODEO jobs shared the GPU. torch 2.14.1+cu126. Results in
+  `results/2026-12-28_phase1_audit/` (`probes.md`, `metrics.json`, `readouts.png`). The eight claims and their rule were
+  committed before the run (`75c0119`); they come from the audit's scratch run, so this confirms it with intervals
+  rather than testing blind. The gate's readout gives the gate check's per-seed AUROCs again (largest difference 3e-8).
+  **All eight claims hold. The gate and its metric are unchanged, and it still fails.**
+- **The gate's pair readout `[z_i + z_j, z_i ⊙ z_j]` hides most of the pair signal.** Adding `|z_i − z_j|`, own test
+  split, pooled AUROC, mean of seeds: contact raw 0.799 → 0.962, random 0.791 → 0.906, JEPA 0.835 → 0.889, supervised
+  0.817 → 0.897; broken glue raw 0.813 → 0.940, random 0.771 → 0.830, JEPA 0.737 → 0.788, supervised 0.831 → 0.862.
+  The JEPA gains least on contacts (+0.054 against +0.080 to +0.162).
+- **With that readout the JEPA is not first on anything.** Contact: −0.017 [−0.030, −0.005] against the random encoder
+  (worse), −0.009 [−0.024, +0.005] against supervised (undecided). Broken glue: −0.073 [−0.137, −0.014] against
+  supervised (worse), −0.042 [−0.092, +0.012] against random (undecided). The raw inputs beat every encoder on both
+  labels (contact by 0.056–0.073, glue by 0.078–0.151, all intervals above zero): no encoder adds to its own inputs here.
+- **The contact lead was also the pooling.** One vote a scene, with the gate's own readout, the JEPA is 0.053 [0.020,
+  0.086] below the supervised model on contacts (0.642 against 0.695).
+- **RODEO's 92 scenes, not seen before the run:** with the wider readout the JEPA's contact lead is gone (−0.002 against
+  random, +0.016 against supervised, both undecided). On glue it stays ahead pooled (+0.016 [+0.004, +0.027] random,
+  +0.028 [+0.015, +0.040] supervised) but is behind with one vote a scene (−0.039, −0.034, both worse), and the raw
+  inputs beat it (+0.059 pooled). The supervised model's 0.757 on glue there was the readout: 0.891 with the difference.
+- **Depth.** Ground contact reads at 0.986 from the JEPA's body embedding and 0.923 from its final latent (+0.064
+  [+0.050, +0.080]; RODEO's scenes 0.971 → 0.835). The supervised model keeps it (0.989 → 0.988). The online encoder
+  reads the same as the EMA target (within 0.003 everywhere), so that choice does not decide the gate.
+- **One-step training is close to doing nothing** (v2 val, 200 scenes, 24,000 transitions, intervals over scenes).
+  Repeating the current target latent explains 98.0–98.3% of the target's variance. The predictor's error is 0.953–0.962
+  of that repeat's (it removes 4–5%): better on moving bodies (0.86–0.87) and worse than repeating on the 80% that are
+  slow (1.20–1.22). Zeroing the action costs 0.2% overall, 12–15% on the 302 kicked bodies (0.12% of tokens). The
+  supervised model's loss is 0.73 of predicting no change, and 94% of that loss is angular velocity.
+- Conclusion: the Phase 1 verdict stands and is broader than reported. Withdrawn: "first on contacts" (2026-12-28
+  closing entry and the report) and "the glue label is hardly in one frame" (gate check): a linear probe on one frame's
+  raw inputs reads broken glue at 0.940 once it can see a difference. The one-frame network reference (0.784) was a weak
+  reader, not a limit. The result is for one configuration: one-step prediction, dim 128, 20k steps, no search.
+
+## 2026-12-29 · Phase 1 · Open questions: the Houdini split, before the break, probe data
+- Laptop (RTX 4000 Ada), `configs/phase1_open_questions.yaml`, `experiments/phase1_open_questions.py`: the gate check's
+  checkpoints (3 seeds a model, 1.64 M parameters, 20k steps), no training. Probes fitted on `data/phase0_v2` (50 to 800
+  train scenes, 100 val), scored on the own test split (200 scenes) and on the 66 Houdini runs of 12 scenes in
+  `data/phase0_v1_laptop_smoke/houdini` (21 RODEO runs, 45 Bullet, 24 fps). 10,000 scene resamples, 4,505 s, torch
+  2.14.1+cu126. Results in `results/2026-12-29_phase1_open_questions/` (`probes.md`, `metrics.json`, `probe_sizes.png`).
+  The three questions and how they are read were committed before the run (`c5855df`), and none of it was run in scratch
+  first. At 400 probe scenes the audit's per-seed AUROCs come out again exactly. **The gate and its metric are
+  unchanged, and it still fails.**
+- **A. The Houdini split (no pass or fail was set: 12 scenes, 30 of the 66 runs are one glued wall).** Contact, pooled
+  over all runs (2.24 M body pairs, 1.0% in contact). With the gate's readout the JEPA reads 0.730 and the other three
+  are at chance (raw 0.481, random 0.463, supervised 0.457): +0.249 [+0.078, +0.326], +0.267 [+0.154, +0.311] and
+  +0.273 [+0.151, +0.310], all better. With `|z_i − z_j|` added: raw 0.890, JEPA 0.860, random 0.811, supervised 0.735;
+  the JEPA is better than the random encoder (+0.049 [+0.013, +0.089]) and the supervised model (+0.126 [+0.084,
+  +0.209]) and undecided against raw (−0.030 [−0.159, +0.024]). The same holds in RODEO's runs and in Bullet's. It is
+  the one comparison so far where the JEPA leads both baselines under both readouts. It does not survive one vote a run
+  with the wider readout: raw 0.947, random 0.763, JEPA 0.739, supervised 0.734 (JEPA − raw −0.207 worse, the other two
+  undecided). Ground contact: raw 0.979, supervised 0.951, random 0.898, JEPA 0.897 (0.055 below supervised, 0.082 below
+  raw; with one vote a run below all three). Rest transfers for nothing: 0.57 to 0.66 pooled, where the raw inputs read
+  0.805 on the own test split. Broken glue cannot be scored: these files hold a broken count per frame, not per bond.
+- **B. Does the latent know before the break? Not shown, at 1, 4 and 16 frames.** Own test split, 63 glued scenes (28
+  with a break), 180,715 intact bond-frames of which 721 / 2,492 / 6,486 break within 1 / 4 / 16 frames. Wider readout,
+  pooled: raw 0.882 to 0.889, random 0.911 to 0.918, JEPA 0.905 to 0.919, supervised 0.928 to 0.931. Every JEPA
+  comparison is undecided pooled. With one vote a scene the JEPA is worse than the supervised model at every horizon
+  (−0.050, −0.027, −0.038) and than the random encoder at 16 frames (−0.042). The predictor's output reads the same as
+  the latent (within 0.004), and adding the action to the raw inputs adds 0.001. A coming break reads at about 0.9 from
+  one frame for everything, the random encoder included, so with 28 breaking scenes this probe separates no model.
+- **C. Probe data: by the rule the order at 400 scenes does not hold at 800. Three verdicts cross "undecided"; none
+  changes sign.** Contact with the wider readout, JEPA − random: −0.017 worse → −0.010 [−0.023, +0.000] undecided. Glue
+  with the gate's readout, JEPA − raw: −0.077 worse → −0.055 undecided. Glue with the wider readout, JEPA − random:
+  −0.042 undecided → −0.068 [−0.126, −0.020] worse. What does not move: with the gate's readout the JEPA beats the
+  random encoder on contact at every size (+0.033 to +0.049) and is undecided against the supervised model at every
+  size (+0.024 [−0.001, +0.046] at 800); on glue it is worse than the supervised model from 200 scenes up under both
+  readouts; with the wider readout it is worse than raw on both labels at 400 and 800. The JEPA's contact score with the
+  wider readout gains most from probe data (0.829 at 50 scenes → 0.904 at 800; random 0.877 → 0.914, supervised 0.878 →
+  0.904). Glue probes are unstable below 400 scenes: raw with the wider readout is 0.823 at 200 and 0.940 at 400.
+- Conclusion. One statement of the 2026-12-28 audit entry is weaker than written: "worse than the random encoder on
+  contacts with the wider readout" holds at 400 probe scenes and is undecided at 800. The gate fails at every probe
+  size. In the JEPA's favour, and new: contacts on the Houdini runs, pooled. Limits: 12 Houdini scenes at 24 fps
+  against training data at 60; intervals cover test scenes, not seeds or the probe scenes; "before the break" was probed
+  on single frames, not with rollouts.
+
+## 2026-12-29 · Phase 1 · Prediction horizon: training at 1, 4 and 16 frames ahead
+- Laptop (RTX 4000 Ada), `configs/phase1_horizon.yaml`, `experiments/phase1_horizon.py --jobs 3`: JEPA and supervised
+  model at horizons 1, 4 and 16 (17, 67, 267 ms), seeds 0 to 2, otherwise `configs/phase1_jepa.yaml` (`data/phase0_v2`,
+  1.64 M parameters, 20k steps, batch 64). 14 new trainings; horizon 1 seeds 1 and 2 are the gate check's, seed 0 was
+  retrained here because the gate check's came from the compute machine. About 2 h 10 min in all; a run's own wall time
+  (693 to 2,314 s) is inflated by three sharing the GPU. torch 2.14.1+cu126. Results in
+  `results/2026-12-29_phase1_horizon/` (`probes.md`, `metrics.json`, `horizon.png`). The rule was committed before any
+  horizon-4 or horizon-16 model was trained (`3452896`). Raw, random and horizon 1 seeds 1 and 2 give the audit's
+  per-seed AUROCs again exactly; seed 0 agrees between the two machines within 0.002.
+- **By the rule the verdict does not change: no horizon passes the gate.** Horizon 1 fails, horizon 4 is undecided and
+  fails against the supervised model of its own horizon, horizon 16 is undecided on both. No seed collapses (lowest
+  target rank on val 20.7, limit 10). Gate metric, own test split:
+
+  | JEPA − | horizon 1 | horizon 4 | horizon 16 |
+  |---|---|---|---|
+  | contact: random | +0.044 [+0.021, +0.071] better | +0.052 [+0.026, +0.081] better | +0.068 [+0.041, +0.099] better |
+  | contact: supervised, one step | +0.018 [−0.005, +0.041] undecided | +0.026 [+0.000, +0.051] better | +0.042 [+0.018, +0.067] better |
+  | contact: supervised, same horizon | as above | +0.019 [−0.001, +0.038] undecided | +0.064 [+0.039, +0.091] better |
+  | glue: random | −0.033 [−0.078, +0.011] undecided | −0.008 [−0.076, +0.052] undecided | +0.030 [−0.028, +0.085] undecided |
+  | glue: supervised, one step | −0.094 [−0.158, −0.025] worse | −0.068 [−0.135, +0.006] undecided | −0.030 [−0.085, +0.024] undecided |
+  | glue: supervised, same horizon | as above | −0.056 [−0.110, −0.006] worse | −0.002 [−0.045, +0.035] undecided |
+
+- **16 frames helps the JEPA with the gate's readout (R4), on both labels**: contact 0.835 → 0.859 (+0.024 [+0.010,
+  +0.037]), glue 0.737 → 0.801 (+0.064 [+0.008, +0.122]). Both gains are better than the supervised model's (+0.046,
+  +0.091 [+0.001, +0.169]), in part because that model gets worse on contact (−0.022 [−0.039, −0.007]). 4 frames: undecided.
+- **It does not hold everywhere.** With `|z_i − z_j|` added neither gain is decided (+0.006, +0.026), the raw inputs stay
+  ahead (contact 0.962 against 0.895, glue 0.940 against 0.815), and on glue the JEPA is still worse than the one-step
+  supervised model (−0.047 [−0.087, −0.012]). With one vote a scene the contact gain holds (+0.062 [+0.041, +0.082]) and
+  the glue gain does not (+0.009, undecided). The glue seeds are 0.751, 0.825, 0.827, and the intervals do not cover seeds.
+- **RODEO's scenes (decides nothing).** Contact at horizon 16: the JEPA is better than the random encoder and the
+  one-step and 16-frame supervised models under both readouts, pooled and with one vote a scene; at horizon 1 it was undecided with the wider
+  readout. Raw is still ahead there (0.978 against 0.889). Glue gains nothing pooled (−0.007 under both readouts), and
+  with the wider readout and one vote a scene the JEPA is worse than random (−0.044) and one-step supervised (−0.040).
+- **Ground and rest, own split.** Ground 0.923 → 0.938, still below everything else (raw and one-step supervised 0.988,
+  random 0.977). Rest 0.847 → 0.862, while the supervised model goes 0.890 → 0.936.
+- **The task is less of a copy.** Repeating the current latent explains 98%, 94% and 86–87% of the target's variance at 1,
+  4 and 16 frames; the predictor's error is 0.95–0.96, 0.82–0.84 and 0.76–0.77 of the repeat's. On slow bodies it stops
+  being worse than repeating (1.20–1.22 → 0.98–1.03) but does not beat it.
+- Conclusion: the longer horizon moves the JEPA the right way and closes most of the glue gap to the supervised model,
+  but does not show a lead on glue, so the Phase 1 gate remains unpassed. Limits: 63 glued test scenes give intervals
+  about 0.1 wide; this test split has been used many times; horizons above 16 were not tried.
+
+## 2026-12-29 · Phase 1 · Replication bundle: the eight committed tables again from a clean clone
+- Laptop (RTX 4000 Ada), `configs/replicate.yaml`, `experiments/replicate.py tables` in a clean clone at `1c0c188` with the
+  four archives unpacked (6,939 files, all checksums right), no RODEO, torch 2.14.1+cu126, numpy 2.5.3, scipy 1.18.1. No
+  training. Datasets and models are the committed tables' own (v2, v1, RODEO's 92 scenes, 66 Houdini runs; 22 checkpoints).
+- **All eight tables match**: 15,494 numbers, largest difference 8e-16 (allowed 0.001), every verdict the same. The gate
+  still fails and no horizon passes it. Table by table in `REPLICATE.md`.
+- One failure on the way: a `horizon` scoring job (supervised, horizon 4, seed 1) stopped with `CUDA error: unknown error`
+  while three such jobs, `open_questions` and Houdini shared a nearly full GPU. The cause is not proven. Run again alone it
+  took 54 s, and the whole table from the start matched as well.
+- Minutes with the GPU to itself: `gate_check` 7, `horizon` 12, `probes_v2` 2, `probes_v2_rodeo` 2. Sharing it, `audit` took
+  153 and `open_questions` 294, against 67 and 75 in the original runs.
+- Limits: the same laptop as the committed tables, so this shows the bundle is complete and repeatable, not that other
+  hardware agrees. Training from scratch was only smoke-tested, and the pinned install only as a pip dry run.
