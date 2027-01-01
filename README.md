@@ -104,6 +104,12 @@ bash tools/wsl/py.sh -m pytest       # smoke test: both packages import
 
 Set `RODEO_REPO` if RODEO lives somewhere other than `../rodeo`.
 
+## Related projects
+
+- [RODEO](https://github.com/byvfx/rodeo) — The rigid-body solver that generated the fracture simulations for this experiment.
+
+[More experiments and software](https://byvfx.github.io/)
+
 ## License
 
 [MIT](LICENSE)
